@@ -20,6 +20,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $site_url = htmlspecialchars($_POST['site_url'] ?? '');
     $access_expires_at = $_POST['access_expires_at'] ?? null;
     if (empty($access_expires_at)) $access_expires_at = null; // Ensure null if empty string
+    $client_license_id = $_POST['client_license_id'] ?? null;
+    if (empty($client_license_id)) $client_license_id = null;
 
     // Function to run query with auto-migration retry
     function execute_with_migration($pdo, $sql, $params) {
@@ -39,6 +41,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 try {
                     $pdo->exec("ALTER TABLE users ADD COLUMN access_expires_at DATETIME NULL");
                 } catch(Exception $ex) {}
+                try {
+                    $pdo->exec("ALTER TABLE users ADD COLUMN client_license_id INT DEFAULT NULL");
+                } catch(Exception $ex) {}
                 
                 // Retry the original query
                 $stmt = $pdo->prepare($sql);
@@ -51,8 +56,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($id > 0) {
         // Update user
-        $sql = "UPDATE users SET name = ?, email = ?, role = ?, token_limit = ?, site_url = ?, access_expires_at = ? WHERE id = ?";
-        $params = [$name, $email, $role, $token_limit, $site_url, $access_expires_at, $id];
+        $sql = "UPDATE users SET name = ?, email = ?, role = ?, token_limit = ?, site_url = ?, access_expires_at = ?, client_license_id = ? WHERE id = ?";
+        $params = [$name, $email, $role, $token_limit, $site_url, $access_expires_at, $client_license_id, $id];
         
         execute_with_migration($pdo, $sql, $params);
 
@@ -69,8 +74,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
         
         try {
-            $sql = "INSERT INTO users (name, email, role, password, token_limit, site_url, access_expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)";
-            $params = [$name, $email, $role, $hashedPassword, $token_limit, $site_url, $access_expires_at];
+            $sql = "INSERT INTO users (name, email, role, password, token_limit, site_url, access_expires_at, client_license_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+            $params = [$name, $email, $role, $hashedPassword, $token_limit, $site_url, $access_expires_at, $client_license_id];
             execute_with_migration($pdo, $sql, $params);
         } catch (PDOException $e) {
             if ($e->getCode() == 23000) {

@@ -108,15 +108,22 @@ include '../includes/header.php';
 </div>
 
 <!-- Tabs Navigation -->
-<div style="display: flex; border-bottom: 1px solid var(--border); background: #fff; margin-bottom: 30px; border-radius: 12px 12px 0 0; overflow: hidden;">
-    <a href="?tab=meus" class="tab-link <?php echo $active_tab === 'meus' ? 'active' : ''; ?>">
-        <i class="fas fa-user"></i> Meus clientes
-    </a>
-    <?php if ($is_admin): ?>
-    <a href="?tab=clientes" class="tab-link <?php echo $active_tab === 'clientes' ? 'active' : ''; ?>">
-        <i class="fas fa-users"></i> Clientes
-    </a>
-    <?php endif; ?>
+<div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); background: #fff; margin-bottom: 30px; border-radius: 12px 12px 0 0; overflow: hidden; padding-right: 15px;">
+    <div style="display: flex;">
+        <a href="?tab=meus" class="tab-link <?php echo $active_tab === 'meus' ? 'active' : ''; ?>">
+            <i class="fas fa-user"></i> Meus clientes
+        </a>
+        <?php if ($is_admin): ?>
+        <a href="?tab=clientes" class="tab-link <?php echo $active_tab === 'clientes' ? 'active' : ''; ?>">
+            <i class="fas fa-users"></i> Clientes
+        </a>
+        <?php endif; ?>
+    </div>
+    <div style="position: relative; width: 250px;">
+        <i class="fas fa-search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 0.9rem;"></i>
+        <input type="text" id="tableSearch" placeholder="Buscar nesta lista..." 
+               style="width: 100%; padding: 8px 12px 8px 35px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 0.85rem; outline: none; transition: all 0.2s;">
+    </div>
 </div>
 
 <div class="alert alert-info border-0 shadow-sm mb-4 small d-flex align-items-center gap-3" style="background: rgba(99, 102, 241, 0.05);">
@@ -238,6 +245,20 @@ function copyValue(val) {
         showError('Erro ao copiar. Tente novamente.');
     });
 }
+    // Table filtering logic
+    const searchInput = document.getElementById('tableSearch');
+    if (searchInput) {
+        searchInput.addEventListener('input', function() {
+            const val = this.value.toLowerCase().trim();
+            const rows = document.querySelectorAll('table tbody tr');
+            
+            rows.forEach(row => {
+                if (row.cells.length <= 1 && row.textContent.includes('gerados')) return;
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(val) ? '' : 'none';
+            });
+        });
+    }
 </script>
 
 <?php include '../includes/footer.php'; ?>

@@ -11,36 +11,41 @@ $is_admin = Auth::isAdmin();
 // Active Tab Logic
 $active_tab = $_GET['tab'] ?? 'meus';
 
+// Fetch current user Details including associated license secret
+$u_stmt = $pdo->prepare("SELECT u.*, l.secret as license_secret 
+                       FROM users u 
+                       LEFT JOIN client_licenses l ON u.client_license_id = l.id 
+                       WHERE u.id = ?");
+$u_stmt->execute([$user_id]);
+$user_data = $u_stmt->fetch();
+$license_secret = $user_data['license_secret'] ?? null;
+
 // Fetch global plugin count for '*' tokens
 $total_plugins_count = $pdo->query("SELECT COUNT(*) FROM plugins WHERE deleted_at IS NULL AND status = 'publish'")->fetchColumn();
 
-// Fetch Tokens based on tab with count of active sites
+// Fetch Tokens based on tab with count of active sites and license inheritance
+$query_base = "SELECT t.*, u.name as owner_name, l.secret as owner_license_secret,
+               (SELECT COUNT(*) FROM connected_sites WHERE token_id = t.id) as active_sites_count 
+               FROM api_tokens t 
+               JOIN users u ON t.user_id = u.id 
+               LEFT JOIN client_licenses l ON u.client_license_id = l.id";
+
 if ($active_tab === 'meus') {
-    $stmt = $pdo->prepare("SELECT t.*, u.name as owner_name, 
-                           (SELECT COUNT(*) FROM connected_sites WHERE token_id = t.id) as active_sites_count 
-                           FROM api_tokens t JOIN users u ON t.user_id = u.id WHERE t.user_id = ? ORDER BY t.created_at DESC");
+    $stmt = $pdo->prepare("$query_base WHERE t.user_id = ? ORDER BY t.created_at DESC");
     $stmt->execute([$user_id]);
 } else {
     if (!$is_admin) {
         header("Location: tokens.php?tab=meus");
         exit;
     }
-    $stmt = $pdo->prepare("SELECT t.*, u.name as owner_name,
-                           (SELECT COUNT(*) FROM connected_sites WHERE token_id = t.id) as active_sites_count 
-                           FROM api_tokens t JOIN users u ON t.user_id = u.id WHERE t.user_id != ? ORDER BY t.created_at DESC");
+    $stmt = $pdo->prepare("$query_base WHERE t.user_id != ? ORDER BY t.created_at DESC");
     $stmt->execute([$user_id]);
 }
 $tokens = $stmt->fetchAll();
 
 // Fetch plugins for calculation and autocomplete
-if ($is_admin) {
-    // Admin sees all to calculate counts for any token
-    $stmt = $pdo->query("SELECT id, name, slug, allowed_tokens, author_id FROM plugins WHERE deleted_at IS NULL ORDER BY name ASC");
-} else {
-    // Regular user only sees their own
-    $stmt = $pdo->prepare("SELECT id, name, slug, allowed_tokens, author_id FROM plugins WHERE author_id = ? AND deleted_at IS NULL ORDER BY name ASC");
-    $stmt->execute([$user_id]);
-}
+// We fetch everything for the count calculation, but JS will filter for autocomplete
+$stmt = $pdo->query("SELECT id, name, slug, allowed_tokens, author_id FROM plugins WHERE deleted_at IS NULL ORDER BY name ASC");
 $available_plugins = $stmt->fetchAll();
 $available_plugins = array_map(function($p) {
     $allowed = $p['allowed_tokens'] ?? '';
@@ -108,15 +113,22 @@ $api_base = $protocol . $host . "/wp-json/wp/v2/wpm_updater";
 </div>
 
 <!-- Tabs Navigation -->
-<div style="display: flex; border-bottom: 1px solid var(--border); background: #fff; margin-bottom: 30px; border-radius: 12px 12px 0 0; overflow: hidden;">
-    <a href="?tab=meus" class="tab-link <?php echo $active_tab === 'meus' ? 'active' : ''; ?>">
-        <i class="fas fa-link"></i> Meus endpoints
-    </a>
-    <?php if ($is_admin): ?>
-    <a href="?tab=clientes" class="tab-link <?php echo $active_tab === 'clientes' ? 'active' : ''; ?>">
-        <i class="fas fa-users"></i> Clientes
-    </a>
-    <?php endif; ?>
+<div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); background: #fff; margin-bottom: 30px; border-radius: 12px 12px 0 0; overflow: hidden; padding-right: 15px;">
+    <div style="display: flex;">
+        <a href="?tab=meus" class="tab-link <?php echo $active_tab === 'meus' ? 'active' : ''; ?>">
+            <i class="fas fa-link"></i> Meus endpoints
+        </a>
+        <?php if ($is_admin): ?>
+        <a href="?tab=clientes" class="tab-link <?php echo $active_tab === 'clientes' ? 'active' : ''; ?>">
+            <i class="fas fa-users"></i> Clientes
+        </a>
+        <?php endif; ?>
+    </div>
+    <div style="position: relative; width: 250px;">
+        <i class="fas fa-search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 0.9rem;"></i>
+        <input type="text" id="tableSearch" placeholder="Buscar nesta lista..." 
+               style="width: 100%; padding: 8px 12px 8px 35px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 0.85rem; outline: none; transition: all 0.2s;">
+    </div>
 </div>
 
 <div class="card">
@@ -162,17 +174,32 @@ $api_base = $protocol . $host . "/wp-json/wp/v2/wpm_updater";
                                 }
 
                                 $has_access = false;
-                                // 1. Explicitly added
-                                if (in_array((string)$p['id'], $allowed_arr) || in_array((string)$p['id'], $admin_arr)) {
+                                $p_id = (string)$p['id'];
+                                $p_allowed_tokens = $p['allowed_tokens'] ?? '';
+                                $p_allowed_arr = array_map('trim', explode(',', $p_allowed_tokens));
+
+                                // 1. Check if explicitly allowed on Token (Admin or User list)
+                                if (in_array($p_id, $allowed_arr) || in_array($p_id, $admin_arr)) {
                                     $has_access = true;
                                 }
 
-                                // 2. Wildcard (*) on Token - Only counts owner's plugins
+                                // 2. Check Wildcard (*) on Token - Only counts owner's plugins
                                 if (!$has_access && $has_wildcard && $p['author_id'] == $t['user_id']) {
                                     $has_access = true;
                                 }
 
-                                if ($has_access) $p_count++;
+                                if (!$has_access) continue;
+
+                                // 3. Check Visibility/License (Mirroring repository.php logic)
+                                $is_public_plugin = ($p_allowed_tokens === '*');
+                                if ($is_public_plugin) {
+                                    $p_count++;
+                                } else {
+                                    // Private plugin - requires token secret OR owner's license secret to be in plugin's allowed list
+                                    if (in_array($t['secret'], $p_allowed_arr) || (!empty($t['owner_license_secret']) && in_array($t['owner_license_secret'], $p_allowed_arr))) {
+                                        $p_count++;
+                                    }
+                                }
                             }
                         ?>
                              <tr>
@@ -498,10 +525,28 @@ function initAutocomplete(inputId, dropdownId, listType) {
             return;
         }
 
-        const matches = allPlugins.filter(p => 
-            p.name.toLowerCase().includes(val) || 
-            p.slug.toLowerCase().includes(val)
-        ).slice(0, 10);
+        const matches = allPlugins.filter(p => {
+            // Admin sees all
+            if (<?php echo $is_admin ? 'true' : 'false'; ?>) return true;
+
+            // Regular user:
+            // 1. Owns the plugin
+            if (p.author_id == <?php echo $user_id; ?>) return true;
+
+            // 2. Plugin is inherited (via license_secret)
+            const userLicenseSecret = <?php echo json_encode($license_secret); ?>;
+            if (userLicenseSecret) {
+                const allowedStr = p.allowed_tokens || '';
+                const allowedArr = allowedStr.split(',').map(s => s.trim());
+                if (allowedArr.includes(userLicenseSecret)) return true;
+            }
+            
+            return false;
+        }).filter(p => {
+            // After access filter, apply search text filter
+            return p.name.toLowerCase().includes(val) || 
+                   p.slug.toLowerCase().includes(val);
+        }).slice(0, 10);
 
         if (matches.length > 0) {
             matches.forEach(p => {
@@ -695,6 +740,20 @@ document.addEventListener('DOMContentLoaded', function() {
             setTimeout(() => wamShowNotification(type, messages[msg]), 100);
             window.history.replaceState({}, document.title, window.location.pathname + (urlParams.get('tab') ? '?tab=' + urlParams.get('tab') : ''));
         }
+    }
+    // Table filtering logic
+    const searchInput = document.getElementById('tableSearch');
+    if (searchInput) {
+        searchInput.addEventListener('input', function() {
+            const val = this.value.toLowerCase().trim();
+            const rows = document.querySelectorAll('table tbody tr');
+            
+            rows.forEach(row => {
+                if (row.cells.length <= 1 && row.textContent.includes('encontrado')) return;
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(val) ? '' : 'none';
+            });
+        });
     }
 });
 </script>

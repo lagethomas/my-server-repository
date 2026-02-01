@@ -31,9 +31,10 @@ if (empty($api_token_secret)) {
 }
 
 // 1. Fetch API Token & Check Owner Status
-$stmt = $pdo->prepare("SELECT t.*, u.access_expires_at 
+$stmt = $pdo->prepare("SELECT t.*, u.access_expires_at, l.secret as owner_license_secret 
                        FROM api_tokens t 
                        JOIN users u ON t.user_id = u.id 
+                       LEFT JOIN client_licenses l ON u.client_license_id = l.id
                        WHERE t.secret = ? AND t.status = 'active'");
 $stmt->execute([$api_token_secret]);
 $token = $stmt->fetch();
@@ -152,13 +153,9 @@ foreach ($all_plugins as $plugin) {
         $has_access = true;
     }
 
-    // 2. Check Wildcard (*) on Token
-    if (!$has_access && $has_wildcard) {
-        $has_access = true; // User allowed ALL their plugins (needs filter by author ownership)
-        // If wildcard, ensure the token owner owns the plugin
-        if ($plugin['author_id'] != $token['user_id']) {
-            $has_access = false; // Cannot allow * to include others' plugins unless explicitly added
-        }
+    // 2. Check Wildcard (*) on Token - Only includes owner's plugins
+    if (!$has_access && $has_wildcard && $plugin['author_id'] == $token['user_id']) {
+        $has_access = true;
     }
 
     // 3. Master Token Logic (Admin Only Feature)
@@ -195,6 +192,11 @@ foreach ($all_plugins as $plugin) {
             $license_valid = true;
         }
         if (in_array($api_token_secret, $allowed_licenses)) {
+            $license_valid = true;
+        }
+
+        // Check if the owner of this API token has an associated license that allows this plugin (Inheritance)
+        if (!$license_valid && !empty($token['owner_license_secret']) && in_array($token['owner_license_secret'], $allowed_licenses)) {
             $license_valid = true;
         }
         

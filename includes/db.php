@@ -20,6 +20,17 @@ $options = [
 
 try {
      $pdo = new PDO($dsn, $user, $pass, $options);
+     
+     // Auto-migration for new columns
+     try {
+         // Check if column exists
+         $stmt = $pdo->query("SHOW COLUMNS FROM users LIKE 'client_license_id'");
+         if (!$stmt->fetch()) {
+             $pdo->exec("ALTER TABLE users ADD COLUMN client_license_id INT DEFAULT NULL");
+         }
+     } catch (\Exception $e) {
+         // Silently ignore failures
+     }
 } catch (\PDOException $e) {
      // Log the error to a file or system logger
      error_log("Database Connection Error: " . $e->getMessage());

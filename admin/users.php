@@ -38,12 +38,21 @@ try {
             } catch(Exception $ex){
                 logError("Failed to add access_expires_at: " . $ex->getMessage());
             }
+            try {
+                $pdo->exec("ALTER TABLE users ADD COLUMN client_license_id INT DEFAULT NULL");
+            } catch(Exception $ex){
+                logError("Failed to add client_license_id: " . $ex->getMessage());
+            }
         }
     }
     ensure_users_columns($pdo);
 
-    $stmt = $pdo->query("SELECT * FROM users ORDER BY name ASC");
+    $stmt = $pdo->query("SELECT u.*, l.name as license_name FROM users u LEFT JOIN client_licenses l ON u.client_license_id = l.id ORDER BY u.name ASC");
     $users = $stmt->fetchAll();
+
+    // Fetch all client licenses for the dropdown
+    $stmt = $pdo->query("SELECT * FROM client_licenses ORDER BY name ASC");
+    $all_licenses = $stmt->fetchAll();
 
     $csrf_token = CSRF::generateToken();
 } catch (Exception $e) {
@@ -205,6 +214,19 @@ include '../includes/header.php';
             </div>
 
             <div class="wam-input-group">
+                <label>Token de Cliente Associado (Herança)</label>
+                <select name="client_license_id" id="user_client_license_id">
+                    <option value="">Nenhum token associado</option>
+                    <?php foreach ($all_licenses as $license): ?>
+                        <option value="<?php echo $license['id']; ?>">
+                            <?php echo htmlspecialchars($license['name']); ?> (<?php echo substr($license['secret'], 0, 10); ?>...)
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+                <small class="text-muted">Plugins liberados para este token aparecerão no repositório deste usuário como <strong>Herdados</strong>.</small>
+            </div>
+
+            <div class="wam-input-group">
                 <label>Expiração de Acesso</label>
                 <div class="d-flex gap-2">
                     <input type="date" name="access_expires_at" id="user_access_expires_at" class="flex-grow-1">
@@ -262,6 +284,8 @@ function openUserModal(data = null) {
         } else {
              document.getElementById('user_access_expires_at').value = '';
         }
+
+        document.getElementById('user_client_license_id').value = data.client_license_id || '';
 
         pwdLabel.textContent = "Nova Senha";
         pwdHint.style.display = 'block';

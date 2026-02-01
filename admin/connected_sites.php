@@ -218,7 +218,6 @@ foreach($sites as $s) {
                                     <div class="font-weight-bold text-dark mb-1"><?php echo htmlspecialchars($site['owner_name']); ?></div>
                                     <div class="x-small text-muted d-flex align-items-center gap-2">
                                         <span class="badge badge-light border text-muted px-2"><?php echo htmlspecialchars($site['token_name']); ?></span>
-                                        <code><?php echo substr($site['token_secret'], 0, 8); ?>...</code>
                                     </div>
                                 </td>
                                 <td class="py-3">

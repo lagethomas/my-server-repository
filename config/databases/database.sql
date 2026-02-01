@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   `token_limit` int(11) DEFAULT 1,
   `site_url` varchar(255) DEFAULT NULL,
   `access_expires_at` datetime DEFAULT NULL,
+  `client_license_id` int(11) DEFAULT NULL,
   `created_at` timestamp DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
