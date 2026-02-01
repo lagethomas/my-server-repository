@@ -1,0 +1,333 @@
+<?php
+// Enable error logging
+ini_set('display_errors', 0);
+ini_set('log_errors', 1);
+ini_set('error_log', __DIR__ . '/../error.log');
+
+function logError($message) {
+    $timestamp = date('Y-m-d H:i:s');
+    $logMessage = "[$timestamp] USERS PAGE ERROR: $message\n";
+    error_log($logMessage, 3, __DIR__ . '/../error.log');
+}
+
+try {
+    require_once '../includes/db.php';
+    require_once '../includes/auth.php';
+    require_once '../includes/csrf.php';
+    require_once '../includes/helpers.php';
+
+    Auth::requireAdmin();
+
+    // Function to ensure columns exist (JIT Migration for Read)
+    function ensure_users_columns($pdo) {
+        try {
+            $pdo->query("SELECT token_limit FROM users LIMIT 1");
+        } catch (Exception $e) {
+            try {
+                $pdo->exec("ALTER TABLE users ADD COLUMN token_limit INT DEFAULT 1");
+            } catch(Exception $ex){
+                logError("Failed to add token_limit: " . $ex->getMessage());
+            }
+            try {
+                $pdo->exec("ALTER TABLE users ADD COLUMN site_url VARCHAR(255)");
+            } catch(Exception $ex){
+                logError("Failed to add site_url: " . $ex->getMessage());
+            }
+            try {
+                $pdo->exec("ALTER TABLE users ADD COLUMN access_expires_at DATETIME NULL");
+            } catch(Exception $ex){
+                logError("Failed to add access_expires_at: " . $ex->getMessage());
+            }
+        }
+    }
+    ensure_users_columns($pdo);
+
+    $stmt = $pdo->query("SELECT * FROM users ORDER BY name ASC");
+    $users = $stmt->fetchAll();
+
+    $csrf_token = CSRF::generateToken();
+} catch (Exception $e) {
+    logError("FATAL ERROR: " . $e->getMessage() . " in " . $e->getFile() . " on line " . $e->getLine());
+    logError("Stack trace: " . $e->getTraceAsString());
+    die("An error occurred. Please check the error log.");
+}
+
+include '../includes/header.php';
+?>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="h4 font-weight-bold mb-0">Gestão de Usuários</h2>
+        <p class="text-muted small mb-0">Gerencie quem pode acessar e gerenciar o repositório.</p>
+    </div>
+    <button type="button" class="btn btn-primary" onclick="openUserModal()">
+        <i class="fas fa-user-plus"></i> Novo Usuário
+    </button>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>E-mail</th>
+                        <th>Função</th>
+                        <th>Site</th>
+                        <th>Tokens</th>
+                        <th>Expiração</th>
+                        <th class="text-right">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (empty($users)): ?>
+                        <tr><td colspan="4" class="text-center py-5">Nenhum usuário cadastrado.</td></tr>
+                    <?php else: ?>
+                        <?php foreach ($users as $user): ?>
+                            <tr>
+                                <td><div class="font-weight-bold text-dark"><?php echo htmlspecialchars($user['name']); ?></div></td>
+                                <td><span class="text-muted small"><?php echo htmlspecialchars($user['email']); ?></span></td>
+                                <td>
+                                    <?php if($user['role'] == 'Administrador'): ?>
+                                        <span class="badge badge-danger">Administrador</span>
+                                    <?php else: ?>
+                                        <span class="badge badge-primary">Manager</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="small text-muted"><?php echo htmlspecialchars($user['site_url'] ?? '-'); ?></td>
+                                <td class="text-center font-weight-bold"><?php echo (int)($user['token_limit'] ?? 1); ?></td>
+                                <td>
+                                    <?php 
+                                        if (empty($user['access_expires_at'])) {
+                                            echo '<span class="badge badge-success">Vitalício</span>';
+                                        } else {
+                                            $exp = strtotime($user['access_expires_at']);
+                                            $days = ceil(($exp - time()) / 86400);
+                                            if ($days < 0) echo '<span class="badge badge-danger">Expirado</span>';
+                                            else echo '<span class="badge badge-warning" title="'.date('d/m/Y', $exp).'">'.$days.' dias</span>';
+                                        }
+                                    ?>
+                                </td>
+                                <td class="text-right">
+                                    <?php 
+                                    $is_self = ($user['id'] == $_SESSION['user_id']);
+                                    $is_admin = ($user['role'] === 'Administrador');
+                                    ?>
+                                    
+                                    <!-- Edit Button -->
+                                    <button 
+                                        type="button" 
+                                        class="btn btn-sm btn-light border" 
+                                        onclick='openUserModal(<?php echo json_encode($user); ?>)' 
+                                        title="Editar Usuário">
+                                        <i class="fas fa-edit text-primary"></i>
+                                    </button>
+                                    
+                                    <!-- Delete Button -->
+                                    <?php if ($is_self): ?>
+                                        <button 
+                                            type="button" 
+                                            class="btn btn-sm btn-light border" 
+                                            disabled 
+                                            title="Você não pode deletar sua própria conta">
+                                            <i class="fas fa-trash-alt text-muted"></i>
+                                        </button>
+                                    <?php elseif ($is_admin): ?>
+                                        <button 
+                                            type="button" 
+                                            class="btn btn-sm btn-light border" 
+                                            disabled 
+                                            title="Administradores não podem ser deletados">
+                                            <i class="fas fa-trash-alt text-muted"></i>
+                                        </button>
+                                    <?php else: ?>
+                                        <button 
+                                            type="button" 
+                                            onclick="deleteUser(<?php echo $user['id']; ?>)" 
+                                            class="btn btn-sm btn-light border text-danger" 
+                                            title="Deletar Usuário">
+                                            <i class="fas fa-trash-alt"></i>
+                                        </button>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- User Modal -->
+<div id="userModal" class="modal-overlay">
+    <div class="modal-content" style="max-width: 500px;">
+        <div class="modal-header">
+            <h2 id="modalTitle">Adicionar Novo Usuário</h2>
+            <button type="button" class="modal-close" onclick="closeModal('userModal')">&times;</button>
+        </div>
+        <form action="user_process.php" method="POST" class="modal-body">
+            <input type="hidden" name="id" id="user_id" value="0">
+            <input type="hidden" name="csrf_token" value="<?php echo $csrf_token; ?>">
+
+            <div class="wam-input-group">
+                <label>Nome Completo</label>
+                <input type="text" name="name" id="user_name" required placeholder="João Silva">
+            </div>
+
+            <div class="wam-input-group">
+                <label>E-mail (Login)</label>
+                <input type="email" name="email" id="user_email" required placeholder="joao@repo.com">
+            </div>
+
+            <div class="wam-input-group">
+                <label>Função no Sistema</label>
+                <select name="role" id="user_role" required>
+                    <option value="Repository Manager">Repository Manager (Gestor)</option>
+                    <option value="Administrador">Administrador (Total)</option>
+                </select>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="wam-input-group">
+                        <label>Limite de Tokens</label>
+                        <input type="number" name="token_limit" id="user_token_limit" value="1" min="1" required>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                     <div class="wam-input-group">
+                        <label>Site Principal</label>
+                        <input type="url" name="site_url" id="user_site_url" placeholder="https://seusite.com">
+                    </div>
+                </div>
+            </div>
+
+            <div class="wam-input-group">
+                <label>Expiração de Acesso</label>
+                <div class="d-flex gap-2">
+                    <input type="date" name="access_expires_at" id="user_access_expires_at" class="flex-grow-1">
+                    <button type="button" class="btn btn-warning btn-sm" onclick="renewAccess()">
+                        <i class="fas fa-calendar-plus mr-1"></i> Renovar
+                    </button>
+                </div>
+                <small class="text-muted">Deixe em branco para acesso vitalício.</small>
+            </div>
+
+            <div class="wam-input-group">
+                <label id="pwdLabel">Senha de Acesso</label>
+                <div class="d-flex gap-2">
+                    <input type="text" name="password" id="user_password" placeholder="Mínimo 6 caracteres" class="flex-grow-1">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="generatePassword()" title="Gerar Senha Aleatória">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+                <small class="text-muted" id="pwdHint" style="display:none;">Deixe em branco para manter a senha atual.</small>
+            </div>
+
+            <button type="submit" class="wam-submit-btn">
+                <i class="fas fa-save mr-2"></i> Salvar Usuário
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+function openUserModal(data = null) {
+    const modal = document.getElementById('userModal');
+    const form = modal.querySelector('form');
+    const title = document.getElementById('modalTitle');
+    const pwdLabel = document.getElementById('pwdLabel');
+    const pwdHint = document.getElementById('pwdHint');
+    const pwdInput = document.getElementById('user_password');
+    
+    form.reset();
+    document.getElementById('user_id').value = "0";
+    pwdLabel.textContent = "Senha de Acesso";
+    pwdHint.style.display = 'none';
+    pwdInput.required = true;
+    
+    if (data) {
+        title.textContent = 'Editar Usuário: ' + data.name;
+        document.getElementById('user_id').value = data.id;
+        document.getElementById('user_name').value = data.name;
+        document.getElementById('user_email').value = data.email;
+        document.getElementById('user_role').value = data.role;
+        document.getElementById('user_token_limit').value = data.token_limit || 1;
+        document.getElementById('user_site_url').value = data.site_url || '';
+        
+        if (data.access_expires_at) {
+            document.getElementById('user_access_expires_at').value = data.access_expires_at.split(' ')[0];
+        } else {
+             document.getElementById('user_access_expires_at').value = '';
+        }
+
+        pwdLabel.textContent = "Nova Senha";
+        pwdHint.style.display = 'block';
+        pwdInput.required = false;
+    } else {
+        title.textContent = 'Adicionar Novo Usuário';
+    }
+    
+    openModal('userModal');
+}
+
+function deleteUser(id) {
+    if (confirm('Tem certeza que deseja excluir este usuário?')) {
+        window.location.href = 'user_process.php?action=delete&id=' + id + '&csrf_token=<?php echo $csrf_token; ?>';
+    }
+}
+
+
+function generatePassword() {
+    const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%";
+    let password = "";
+    for (let i = 0; i < 12; i++) {
+        password += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    const pwdInput = document.getElementById('user_password');
+    pwdInput.type = 'text'; // Show it
+    pwdInput.value = password;
+}
+
+function renewAccess() {
+    const input = document.getElementById('user_access_expires_at');
+    let current = new Date();
+    
+    // If has value, use it as base
+    if (input.value) {
+        current = new Date(input.value);
+    }
+    
+    // Add 30 days
+    current.setDate(current.getDate() + 30);
+    
+    // Format YYYY-MM-DD
+    const yyyy = current.getFullYear();
+    const mm = String(current.getMonth() + 1).padStart(2, '0');
+    const dd = String(current.getDate()).padStart(2, '0');
+    
+    input.value = `${yyyy}-${mm}-${dd}`;
+}
+
+// Notification system
+document.addEventListener('DOMContentLoaded', function() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const msg = urlParams.get('msg');
+    
+    if (msg && typeof wamShowNotification === 'function') {
+        const messages = {
+            'created': 'Usuário criado com sucesso!',
+            'updated': 'Usuário atualizado com sucesso!',
+            'deleted': 'Usuário excluído!'
+        };
+        if (messages[msg]) {
+            setTimeout(() => wamShowNotification('success', messages[msg]), 100);
+            window.history.replaceState({}, document.title, window.location.pathname);
+        }
+    }
+});
+</script>
+
+<?php include '../includes/footer.php'; ?>

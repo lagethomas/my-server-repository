@@ -1,0 +1,213 @@
+/* 
+ * Download Limits Specific Styles
+ * Managed by Antigravity
+ */
+
+.mrs-stats-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 25px;
+    margin-bottom: 30px;
+    width: 100%;
+}
+
+.mrs-stat-card {
+    background: white;
+    padding: 24px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    border: 1px solid var(--border);
+    transition: transform 0.2s;
+}
+
+.mrs-stat-card:hover {
+    transform: translateY(-5px);
+}
+
+.mrs-stat-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.mrs-stat-icon i {
+    font-size: 24px;
+}
+
+.mrs-stat-content {
+    flex: 1;
+}
+
+.mrs-stat-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+}
+
+.mrs-stat-value {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--text-main);
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+}
+
+.mrs-stat-value span {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-light);
+}
+
+/* MRS Section & Actions Grid */
+.mrs-section {
+    background: white;
+    border-radius: var(--radius);
+    padding: 30px;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border);
+    margin-top: 30px;
+    margin-bottom: 40px;
+    /* Stronger separation */
+    width: 100%;
+}
+
+.mrs-section-header {
+    margin-bottom: 30px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 20px;
+}
+
+.mrs-section-header h2 {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 5px;
+}
+
+.mrs-section-header p {
+    font-size: 13px;
+    color: var(--text-light);
+    margin: 0;
+}
+
+.mrs-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 25px;
+    width: 100%;
+}
+
+.mrs-action-card {
+    background: var(--bg-app);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 25px;
+    transition: all 0.2s;
+    display: flex;
+    /* Force flex alignment */
+    flex-direction: column;
+    justify-content: flex-start;
+    height: 100%;
+}
+
+.mrs-action-card:hover {
+    border-color: var(--primary);
+    box-shadow: var(--shadow-sm);
+}
+
+.mrs-action-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+}
+
+.mrs-action-card h3 {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: var(--text-main);
+}
+
+.mrs-action-card p {
+    font-size: 13px;
+    color: var(--text-light);
+    margin-bottom: 20px;
+}
+
+.mrs-action-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.mrs-input {
+    width: 100%;
+    padding: 12px 15px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-size: 14px;
+    background: white;
+}
+
+.mrs-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+
+/* Progress Bar in Table */
+.mrs-progress-group {
+    min-width: 180px;
+}
+
+.mrs-progress-meta {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.mrs-progress-bg {
+    background: #eef2f6;
+    height: 8px;
+    border-radius: 10px;
+    overflow: hidden;
+    width: 100%;
+}
+
+.mrs-progress-fill {
+    height: 100%;
+    border-radius: 10px;
+    transition: width 0.5s cubic-bezier(0.1, 0.9, 0.2, 1);
+}
+
+.mrs-progress-fill.success {
+    background: #10b981;
+}
+
+.mrs-progress-fill.warning {
+    background: #f59e0b;
+}
+
+.mrs-progress-fill.danger {
+    background: #ef4444;
+}

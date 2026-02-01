@@ -1,0 +1,351 @@
+/* 
+ * Dashboard Specific Styles
+ * Managed by Antigravity
+ */
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 30px;
+    /* Increased gap */
+    margin-bottom: 30px;
+}
+i.fas.fa-star.text-warning.mr-2.x-small {
+    color: #d0e502;
+}
+.stat-card {
+    background: var(--white);
+    padding: 20px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow);
+}
+
+.stat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.stat-icon {
+    font-size: 18px;
+    color: var(--text-light);
+}
+
+.stat-card .value {
+    font-size: 32px;
+    font-weight: 800;
+    margin: 5px 0;
+}
+
+.stat-card .desc {
+    font-size: 13px;
+    color: var(--text-light);
+    font-weight: 500;
+    margin-bottom: 20px;
+}
+
+/* Stat Breakdown */
+.stat-breakdown {
+    border-top: 1px solid #f1f5f9;
+    padding-top: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    /* Increased gap */
+}
+
+.breakdown-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.breakdown-label {
+    color: var(--text-light);
+}
+
+.breakdown-value {
+    color: var(--text-main);
+}
+
+/* Server Health Card - Refined & Discreet */
+.status-card {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    border: none !important;
+    position: relative;
+    overflow: hidden;
+    padding: 20px;
+    border-radius: var(--radius);
+    color: white !important;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 180px;
+}
+
+.status-card .status-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    position: relative;
+    z-index: 2;
+}
+
+.status-card .status-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    position: relative;
+    z-index: 2;
+}
+
+.status-card .status-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.status-card .status-info {
+    flex: 1;
+}
+
+.status-card .status-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.5);
+    display: block;
+    margin-bottom: 2px;
+}
+
+.status-card .status-value {
+    font-size: 13px;
+    font-weight: 600;
+    color: white;
+}
+
+.status-card .shield-bg {
+    position: absolute;
+    right: -20px;
+    bottom: -20px;
+    font-size: 100px;
+    color: rgba(255, 255, 255, 0.05);
+    z-index: 1;
+    transform: rotate(-15deg);
+}
+
+/* Server Health Specifics */
+.pulse-green {
+    width: 8px;
+    height: 8px;
+    background: #4ade80;
+    border-radius: 50%;
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.7);
+    animation: pulse-green 2s infinite;
+    flex-shrink: 0;
+}
+
+@keyframes pulse-green {
+    0% {
+        transform: scale(0.9);
+        box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.7);
+    }
+
+    70% {
+        transform: scale(1.1);
+        box-shadow: 0 0 0 6px rgba(74, 222, 128, 0);
+    }
+
+    100% {
+        transform: scale(0.9);
+        box-shadow: 0 0 0 0 rgba(74, 222, 128, 0);
+    }
+}
+
+.bg-white-10 {
+    background: rgba(255, 255, 255, 0.15) !important;
+}
+
+.text-white-50 {
+    color: rgba(255, 255, 255, 0.6) !important;
+}
+
+.border-white-10 {
+    border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Force readable colors in dark cards */
+[style*="background: linear-gradient"] .text-white {
+    color: #ffffff !important;
+}
+
+[style*="background: linear-gradient"] .small {
+    font-size: 13px;
+}
+
+[style*="background: linear-gradient"] .x-small {
+    font-size: 11px;
+}
+
+/* Dashboard Row Gap */
+.row {
+    gap: 30px 0;
+    /* Vertical gap of 30px */
+}
+/* MRS Stat Cards - Special Layout */
+.mrs-stats-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 25px;
+    margin-bottom: 30px;
+}
+
+.mrs-stat-card {
+    background: white;
+    padding: 24px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    border: 1px solid var(--border);
+    transition: transform 0.2s;
+}
+
+.mrs-stat-card:hover {
+    transform: translateY(-5px);
+}
+
+.mrs-stat-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.mrs-stat-icon i {
+    font-size: 24px;
+}
+
+.mrs-stat-content {
+    flex: 1;
+}
+
+.mrs-stat-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+}
+
+.mrs-stat-value {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--text-main);
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+}
+
+.mrs-stat-value span {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-light);
+}
+
+/* Premium Stat Cards - Dark themed with icons */
+.stat-card.premium {
+    border: none !important;
+    position: relative;
+    overflow: hidden;
+    color: white !important;
+    min-height: 190px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+.stat-card.premium.blue {
+    background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+}
+
+.stat-card.premium.purple {
+    background: linear-gradient(135deg, #581c87 0%, #a855f7 100%);
+}
+
+.stat-card.premium.green {
+    background: linear-gradient(135deg, #064e3b 0%, #10b981 100%);
+}
+
+.stat-card.premium.orange {
+    background: linear-gradient(135deg, #7c2d12 0%, #f97316 100%);
+}
+
+.stat-card.premium.dark {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+}
+
+.stat-card.premium .stat-header h3 {
+    color: rgba(255, 255, 255, 0.8) !important;
+    font-size: 12px;
+}
+
+.stat-card.premium .stat-icon {
+    color: rgba(255, 255, 255, 0.4);
+}
+
+.stat-card.premium .value {
+    color: white !important;
+    position: relative;
+    z-index: 2;
+}
+
+.stat-card.premium .desc {
+    color: rgba(255, 255, 255, 0.6) !important;
+    position: relative;
+    z-index: 2;
+}
+
+.stat-card.premium .stat-breakdown {
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    position: relative;
+    z-index: 2;
+}
+
+.stat-card.premium .breakdown-label {
+    color: rgba(255, 255, 255, 0.5);
+}
+
+.stat-card.premium .breakdown-value {
+    color: white !important;
+}
+
+.stat-card.premium .bg-icon {
+    position: absolute;
+    right: -15px;
+    bottom: -15px;
+    font-size: 90px;
+    color: rgba(255, 255, 255, 0.07);
+    z-index: 1;
+    transform: rotate(-15deg);
+    pointer-events: none;
+}
