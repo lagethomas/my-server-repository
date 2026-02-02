@@ -82,6 +82,25 @@ include '../includes/header.php';
     color: var(--primary);
     background: #eff6ff;
 }
+.count-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 20px;
+    margin-left: 8px;
+    transition: all 0.3s ease;
+    border: 1px solid #e2e8f0;
+}
+.tab-link.active .count-badge {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+}
 
 /* Reference Design Support */
 .font-mono { font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace; }
@@ -117,10 +136,16 @@ $api_base = $protocol . $host . "/wp-json/wp/v2/wpm_updater";
     <div style="display: flex;">
         <a href="?tab=meus" class="tab-link <?php echo $active_tab === 'meus' ? 'active' : ''; ?>">
             <i class="fas fa-link"></i> Meus endpoints
+            <?php if ($active_tab === 'meus'): ?>
+                <span class="count-badge" id="token-counter"><?php echo count($tokens); ?></span>
+            <?php endif; ?>
         </a>
         <?php if ($is_admin): ?>
         <a href="?tab=clientes" class="tab-link <?php echo $active_tab === 'clientes' ? 'active' : ''; ?>">
             <i class="fas fa-users"></i> Clientes
+            <?php if ($active_tab === 'clientes'): ?>
+                <span class="count-badge" id="token-counter"><?php echo count($tokens); ?></span>
+            <?php endif; ?>
         </a>
         <?php endif; ?>
     </div>
@@ -782,6 +807,15 @@ document.addEventListener('DOMContentLoaded', function() {
                 const text = row.textContent.toLowerCase();
                 row.style.display = text.includes(val) ? '' : 'none';
             });
+
+            // Update counter
+            const visibleRows = Array.from(rows).filter(row => row.style.display !== 'none').length;
+            const counter = document.getElementById('token-counter');
+            if (counter) {
+                counter.textContent = visibleRows;
+                counter.style.transform = 'scale(1.1)';
+                setTimeout(() => counter.style.transform = 'scale(1)', 200);
+            }
         });
     }
 });

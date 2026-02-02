@@ -106,6 +106,25 @@ foreach($sites as $s) {
     color: var(--primary);
     background: #eff6ff;
 }
+.count-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 20px;
+    margin-left: 8px;
+    transition: all 0.3s ease;
+    border: 1px solid #e2e8f0;
+}
+.tab-link.active .count-badge {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+}
 </style>
 
 <div class="mb-4">
@@ -114,15 +133,28 @@ foreach($sites as $s) {
 </div>
 
 <!-- Tabs Navigation -->
-<div style="display: flex; border-bottom: 1px solid var(--border); background: #fff; margin-bottom: 30px; border-radius: 12px 12px 0 0; overflow: hidden;">
-    <a href="?tab=meus" class="tab-link <?php echo $active_tab === 'meus' ? 'active' : ''; ?>">
-        <i class="fas fa-globe"></i> Meus sites
-    </a>
-    <?php if ($is_admin): ?>
-    <a href="?tab=clientes" class="tab-link <?php echo $active_tab === 'clientes' ? 'active' : ''; ?>">
-        <i class="fas fa-users"></i> Clientes
-    </a>
-    <?php endif; ?>
+<div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); background: #fff; margin-bottom: 30px; border-radius: 12px 12px 0 0; overflow: hidden; padding-right: 15px;">
+    <div style="display: flex;">
+        <a href="?tab=meus" class="tab-link <?php echo $active_tab === 'meus' ? 'active' : ''; ?>">
+            <i class="fas fa-globe"></i> Meus sites
+            <?php if ($active_tab === 'meus'): ?>
+                <span class="count-badge" id="site-counter"><?php echo count($sites); ?></span>
+            <?php endif; ?>
+        </a>
+        <?php if ($is_admin): ?>
+        <a href="?tab=clientes" class="tab-link <?php echo $active_tab === 'clientes' ? 'active' : ''; ?>">
+            <i class="fas fa-users"></i> Clientes
+            <?php if ($active_tab === 'clientes'): ?>
+                <span class="count-badge" id="site-counter"><?php echo count($sites); ?></span>
+            <?php endif; ?>
+        </a>
+        <?php endif; ?>
+    </div>
+    <div style="position: relative; width: 250px;">
+        <i class="fas fa-search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 0.9rem;"></i>
+        <input type="text" id="tableSearch" placeholder="Buscar nesta lista..." 
+               style="width: 100%; padding: 8px 12px 8px 35px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 0.85rem; outline: none; transition: all 0.2s;">
+    </div>
 </div>
 
 <div class="alert-info">
@@ -273,6 +305,32 @@ function disconnectSite(id) {
         window.location.href = '?action=disconnect&id=' + id + '&csrf_token=<?php echo $csrf_token; ?>';
     }
 }
+
+// Table filtering logic
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('tableSearch');
+    if (searchInput) {
+        searchInput.addEventListener('input', function() {
+            const val = this.value.toLowerCase().trim();
+            const rows = document.querySelectorAll('table tbody tr');
+            
+            rows.forEach(row => {
+                if (row.cells.length <= 1 && row.textContent.includes('encontrado')) return;
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(val) ? '' : 'none';
+            });
+
+            // Update counter
+            const visibleRows = Array.from(rows).filter(row => row.style.display !== 'none').length;
+            const counter = document.getElementById('site-counter');
+            if (counter) {
+                counter.textContent = visibleRows;
+                counter.style.transform = 'scale(1.1)';
+                setTimeout(() => counter.style.transform = 'scale(1)', 200);
+            }
+        });
+    }
+});
 </script>
 
 <?php include '../includes/footer.php'; ?>
