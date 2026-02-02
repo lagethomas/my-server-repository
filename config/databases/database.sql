@@ -4,6 +4,7 @@
 CREATE TABLE IF NOT EXISTS `users` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `name` varchar(100) NOT NULL,
+  `username` varchar(50) NOT NULL,
   `email` varchar(100) NOT NULL,
   `password` varchar(255) NOT NULL,
   `role` enum('Administrador','Repository Manager') DEFAULT 'Repository Manager',
@@ -14,12 +15,13 @@ CREATE TABLE IF NOT EXISTS `users` (
   `created_at` timestamp DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
+  UNIQUE KEY `username` (`username`),
   UNIQUE KEY `email` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Seed default admin (Email: admin@repo.com / Password: admin123)
-INSERT IGNORE INTO `users` (`name`, `email`, `password`, `role`, `token_limit`) VALUES 
-('Admin', 'admin@repo.com', '$2y$12$FoElatSBH5..wYAaIYasMOXM/Ijlxz67nc64YEXZUjlMDvhiPGIgS', 'Administrador', 1000);
+-- Seed default admin (User: admin / Email: admin@repo.com / Password: admin@123)
+INSERT IGNORE INTO `users` (`name`, `username`, `email`, `password`, `role`, `token_limit`) VALUES 
+('Admin', 'admin', 'admin@repo.com', '$2y$12$FoElatSBH5..wYAaIYasMOXM/Ijlxz67nc64YEXZUjlMDvhiPGIgS', 'Administrador', 1000);
 
 -- Plugins Table
 CREATE TABLE IF NOT EXISTS `plugins` (

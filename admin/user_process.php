@@ -12,6 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $id = (int)$_POST['id'];
     $name = htmlspecialchars($_POST['name'] ?? '');
+    $username = preg_replace('/[^a-zA-Z0-9_.]/', '', $_POST['username'] ?? ''); // Sanitize username
     $email = filter_var($_POST['email'] ?? '', FILTER_SANITIZE_EMAIL);
     $role = $_POST['role']; // From select enum
     $password = $_POST['password'] ?? ''; // Add password extraction
@@ -32,6 +33,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Check for "Unknown column" error (Code: 42S22)
             if ($e->getCode() == '42S22') {
                 // Auto-Migrate: Add missing columns
+                try {
+                    $pdo->exec("ALTER TABLE users ADD COLUMN username VARCHAR(50) AFTER name");
+                    $pdo->exec("UPDATE users SET username = SUBSTRING_INDEX(email, '@', 1) WHERE username IS NULL OR username = ''");
+                    $pdo->exec("ALTER TABLE users MODIFY COLUMN username VARCHAR(50) NOT NULL");
+                    $pdo->exec("ALTER TABLE users ADD UNIQUE INDEX (username)");
+                } catch(Exception $ex) {}
                 try {
                     $pdo->exec("ALTER TABLE users ADD COLUMN token_limit INT DEFAULT 1");
                 } catch(Exception $ex) {}
@@ -55,7 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($id > 0) {
-        // Update user
+        // Update user (username is readonly in UI, but we include it if provided, or exclude from update to be safe)
         $sql = "UPDATE users SET name = ?, email = ?, role = ?, token_limit = ?, site_url = ?, access_expires_at = ?, client_license_id = ? WHERE id = ?";
         $params = [$name, $email, $role, $token_limit, $site_url, $access_expires_at, $client_license_id, $id];
         
@@ -74,11 +81,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
         
         try {
-            $sql = "INSERT INTO users (name, email, role, password, token_limit, site_url, access_expires_at, client_license_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-            $params = [$name, $email, $role, $hashedPassword, $token_limit, $site_url, $access_expires_at, $client_license_id];
+            $sql = "INSERT INTO users (name, username, email, role, password, token_limit, site_url, access_expires_at, client_license_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            $params = [$name, $username, $email, $role, $hashedPassword, $token_limit, $site_url, $access_expires_at, $client_license_id];
             execute_with_migration($pdo, $sql, $params);
         } catch (PDOException $e) {
             if ($e->getCode() == 23000) {
+                if (strpos($e->getMessage(), 'username') !== false) {
+                    die("Este nome de usuário já está sendo utilizado.");
+                }
                 die("Este e-mail já está sendo utilizado.");
             }
             throw $e;

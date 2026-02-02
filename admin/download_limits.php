@@ -185,10 +185,10 @@ include '../includes/header.php';
             <table class="table table-hover mb-0">
                 <thead>
                     <tr class="bg-light">
-                        <th class="px-5 py-3 border-0 small text-muted uppercase">Tipo / Identificador</th>
-                        <th class="py-3 border-0 small text-muted uppercase">Progresso (Hoje)</th>
-                        <th class="py-3 border-0 small text-muted uppercase">Expira em</th>
-                        <th class="py-3 border-0 text-right px-5 small text-muted uppercase">Ação</th>
+                        <th class="px-5 py-3 border-0 small text-muted uppercase" style="letter-spacing: 1px;">Identificação</th>
+                        <th class="py-3 border-0 small text-muted uppercase" style="letter-spacing: 1px;">Status de Uso</th>
+                        <th class="py-3 border-0 small text-muted uppercase" style="letter-spacing: 1px;">Expira em</th>
+                        <th class="py-3 border-0 text-right px-5 small text-muted uppercase" style="letter-spacing: 1px;">Ação</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -197,8 +197,12 @@ include '../includes/header.php';
                     <?php else: ?>
                         <?php foreach ($active_limits as $limit): 
                             $is_token = strpos($limit['transient_key'], 'dl_limit_token') !== false;
+                            
+                            // Decode metadata if available
+                            $data = json_decode($limit['transient_value'], true);
+                            $current_val = is_array($data) ? (int)$data['count'] : (int)$limit['transient_value'];
+                            
                             $max_val = $is_token ? ($settings['global_limit_per_token'] ?? 100) : ($settings['global_limit_per_site'] ?? 10);
-                            $current_val = (int)$limit['transient_value'];
                             $percent = min(100, ($current_val / $max_val) * 100);
                             
                             $status_class = 'success';
@@ -207,34 +211,56 @@ include '../includes/header.php';
                         ?>
                             <tr>
                                 <td class="px-5 py-3 align-middle">
-                                    <span class="badge badge-<?php echo $is_token ? 'info' : 'secondary'; ?> mr-2">
-                                        <?php echo $is_token ? 'Token Global' : 'Site / Plugin'; ?>
-                                    </span>
-                                    <code class="x-small text-muted"><?php echo $limit['transient_key']; ?></code>
+                                    <div class="font-weight-bold text-dark" style="font-size: 14px;">
+                                        <?php if ($is_token): ?>
+                                            <span class="text-muted font-weight-normal">Token:</span> 
+                                            <?php echo htmlspecialchars($data['token'] ?? 'Global'); ?>
+                                        <?php else: ?>
+                                            <?php echo htmlspecialchars($data['plugin'] ?? 'Plugin Desconhecido'); ?>
+                                        <?php endif; ?>
+                                    </div>
+                                    <div class="small text-muted d-flex align-items-center flex-wrap" style="gap: 12px; margin-top: 2px;">
+                                        <?php if (!$is_token && is_array($data)): ?>
+                                            <span>
+                                                <strong class="text-primary">Site:</strong> 
+                                                <?php echo htmlspecialchars(parse_url($data['site'], PHP_URL_HOST) ?: $data['site']); ?>
+                                            </span>
+                                        <?php endif; ?>
+                                        
+                                        <span class="text-nowrap" style="opacity: 0.7;">
+                                            <strong>ID:</strong> 
+                                            <code class="p-0 bg-transparent text-muted" style="font-size: 10px; font-family: inherit;">
+                                                <?php echo $limit['transient_key']; ?>
+                                            </code>
+                                        </span>
+                                    </div>
                                 </td>
-                                <td class="py-3 align-middle">
-                                    <div class="mrs-progress-group">
-                                        <div class="mrs-progress-meta">
-                                            <span class="text-dark"><?php echo $current_val; ?> / <?php echo $max_val; ?></span>
-                                            <span class="text-muted small"><?php echo round($percent); ?>%</span>
+                                <td class="py-4 align-middle">
+                                    <div class="mrs-progress-group" style="min-width: 140px; margin-right: 30px;">
+                                        <div class="mrs-progress-meta mb-1 d-flex justify-content-between align-items-end">
+                                            <span class="text-dark font-weight-bold" style="font-size: 13px; line-height: 1;"><?php echo $current_val; ?> <small class="text-muted">/ <?php echo $max_val; ?></small></span>
+                                            <span class="text-muted font-weight-bold" style="font-size: 11px; line-height: 1;"><?php echo round($percent); ?>%</span>
                                         </div>
-                                        <div class="mrs-progress-bg">
-                                            <div class="mrs-progress-fill <?php echo $status_class; ?>" style="width: <?php echo $percent; ?>%;"></div>
+                                        <div class="mrs-progress-bg" style="height: 6px; background: #eee; border-radius: 10px; overflow: hidden;">
+                                            <div class="mrs-progress-fill <?php echo $status_class; ?>" style="width: <?php echo $percent; ?>%; height: 100%; border-radius: 10px; transition: width 0.3s ease;"></div>
                                         </div>
                                     </div>
                                 </td>
-                                <td class="py-3 align-middle small text-muted">
-                                    <?php 
-                                    $diff = strtotime($limit['expires_at']) - time();
-                                    echo round($diff / 3600, 1) . ' horas';
-                                    ?>
+                                <td class="py-4 align-middle small text-muted font-weight-bold">
+                                    <div class="d-flex align-items-center">
+                                        <i class="far fa-clock mr-2 opacity-50"></i>
+                                        <?php 
+                                        $diff = strtotime($limit['expires_at']) - time();
+                                        echo round($diff / 3600, 1) . 'h';
+                                        ?>
+                                    </div>
                                 </td>
-                                <td class="py-3 align-middle text-right px-5">
+                                <td class="py-4 align-middle px-5">
                                     <form action="" method="POST" style="display: inline;">
                                         <input type="hidden" name="csrf_token" value="<?php echo $csrf_token; ?>">
                                         <input type="hidden" name="key" value="<?php echo $limit['transient_key']; ?>">
-                                        <button type="submit" name="reset_key" class="btn btn-sm btn-light border text-danger" title="Zerar este limite">
-                                            <i class="fas fa-undo"></i>
+                                        <button type="submit" name="reset_key" class="btn btn-sm btn-light border text-danger shadow-xs" title="Zerar este limite" style="width: 32px; height: 32px; padding: 0; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                                            <i class="fas fa-undo" style="font-size: 12px;"></i>
                                         </button>
                                     </form>
                                 </td>

@@ -276,7 +276,7 @@ $api_base = $protocol . $host . "/wp-json/wp/v2/wpm_updater";
 
 <!-- Token Modal -->
 <div id="tokenModal" class="modal-overlay">
-    <div class="modal-content" style="max-width: 850px;">
+    <div class="modal-content" style="max-width: 800px;">
         <div class="modal-header">
             <h2 id="modalTitle">Configurações do Token de API</h2>
             <button type="button" class="modal-close" onclick="closeModal('tokenModal')">&times;</button>

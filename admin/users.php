@@ -20,9 +20,18 @@ try {
 
     // Function to ensure columns exist (JIT Migration for Read)
     function ensure_users_columns($pdo) {
-        try {
-            $pdo->query("SELECT token_limit FROM users LIMIT 1");
-        } catch (Exception $e) {
+            try {
+                $pdo->exec("ALTER TABLE users ADD COLUMN username VARCHAR(50) AFTER name");
+                // Fill existing users with prefix of their email or ID to avoid nulls
+                $pdo->exec("UPDATE users SET username = SUBSTRING_INDEX(email, '@', 1) WHERE username IS NULL OR username = ''");
+                $pdo->exec("ALTER TABLE users MODIFY COLUMN username VARCHAR(50) NOT NULL");
+                $pdo->exec("ALTER TABLE users ADD UNIQUE INDEX (username)");
+            } catch(Exception $ex){
+                logError("Failed to add username: " . $ex->getMessage());
+            }
+            try {
+                $pdo->query("SELECT token_limit FROM users LIMIT 1");
+            } catch (Exception $e) {
             try {
                 $pdo->exec("ALTER TABLE users ADD COLUMN token_limit INT DEFAULT 1");
             } catch(Exception $ex){
@@ -80,7 +89,8 @@ include '../includes/header.php';
             <table class="table table-hover">
                 <thead>
                     <tr>
-                        <th>Nome</th>
+                        <th class="px-5">Nome</th>
+                        <th>Usuário</th>
                         <th>E-mail</th>
                         <th>Função</th>
                         <th>Site</th>
@@ -95,7 +105,10 @@ include '../includes/header.php';
                     <?php else: ?>
                         <?php foreach ($users as $user): ?>
                             <tr>
-                                <td><div class="font-weight-bold text-dark"><?php echo htmlspecialchars($user['name']); ?></div></td>
+                                <td class="px-5">
+                                    <div class="font-weight-bold text-dark"><?php echo htmlspecialchars($user['name']); ?></div>
+                                </td>
+                                <td><code class="small font-weight-bold text-primary"><?php echo htmlspecialchars($user['username'] ?? '-'); ?></code></td>
                                 <td><span class="text-muted small"><?php echo htmlspecialchars($user['email']); ?></span></td>
                                 <td>
                                     <?php if($user['role'] == 'Administrador'): ?>
@@ -171,86 +184,109 @@ include '../includes/header.php';
 
 <!-- User Modal -->
 <div id="userModal" class="modal-overlay">
-    <div class="modal-content" style="max-width: 500px;">
+    <div class="modal-content" style="max-width: 800px;">
         <div class="modal-header">
             <h2 id="modalTitle">Adicionar Novo Usuário</h2>
             <button type="button" class="modal-close" onclick="closeModal('userModal')">&times;</button>
         </div>
-        <form action="user_process.php" method="POST" class="modal-body">
-            <input type="hidden" name="id" id="user_id" value="0">
-            <input type="hidden" name="csrf_token" value="<?php echo $csrf_token; ?>">
-
-            <div class="wam-input-group">
-                <label>Nome Completo</label>
-                <input type="text" name="name" id="user_name" required placeholder="João Silva">
-            </div>
-
-            <div class="wam-input-group">
-                <label>E-mail (Login)</label>
-                <input type="email" name="email" id="user_email" required placeholder="joao@repo.com">
-            </div>
-
-            <div class="wam-input-group">
-                <label>Função no Sistema</label>
-                <select name="role" id="user_role" required>
-                    <option value="Repository Manager">Repository Manager (Gestor)</option>
-                    <option value="Administrador">Administrador (Total)</option>
-                </select>
-            </div>
-
-            <div class="row">
-                <div class="col-md-6">
-                    <div class="wam-input-group">
-                        <label>Limite de Tokens</label>
-                        <input type="number" name="token_limit" id="user_token_limit" value="1" min="1" required>
+        <form action="user_process.php" method="POST" style="display: flex; flex-direction: column; flex: 1; overflow: hidden;">
+            <div class="modal-body">
+                <input type="hidden" name="id" id="user_id" value="0">
+                <input type="hidden" name="csrf_token" value="<?php echo $csrf_token; ?>">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="wam-input-group">
+                            <label>Nome Completo</label>
+                            <input type="text" name="name" id="user_name" required placeholder="João Silva">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="wam-input-group">
+                            <label>Usuário de Login (Único)</label>
+                            <input type="text" name="username" id="user_username" required placeholder="joao_silva" style="font-family: monospace; font-weight: bold;">
+                        </div>
                     </div>
                 </div>
-                <div class="col-md-6">
-                     <div class="wam-input-group">
-                        <label>Site Principal</label>
-                        <input type="url" name="site_url" id="user_site_url" placeholder="https://seusite.com">
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="wam-input-group">
+                            <label>E-mail (Login alternativo)</label>
+                            <input type="email" name="email" id="user_email" required placeholder="joao@repo.com">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="wam-input-group">
+                            <label>Função no Sistema</label>
+                            <select name="role" id="user_role" required>
+                                <option value="Repository Manager">Repository Manager (Gestor)</option>
+                                <option value="Administrador">Administrador (Total)</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <div class="wam-input-group">
-                <label>Token de Cliente Associado (Herança)</label>
-                <select name="client_license_id" id="user_client_license_id">
-                    <option value="">Nenhum token associado</option>
-                    <?php foreach ($all_licenses as $license): ?>
-                        <option value="<?php echo $license['id']; ?>">
-                            <?php echo htmlspecialchars($license['name']); ?> (<?php echo substr($license['secret'], 0, 10); ?>...)
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-                <small class="text-muted">Plugins liberados para este token aparecerão no repositório deste usuário como <strong>Herdados</strong>.</small>
-            </div>
-
-            <div class="wam-input-group">
-                <label>Expiração de Acesso</label>
-                <div class="d-flex gap-2">
-                    <input type="date" name="access_expires_at" id="user_access_expires_at" class="flex-grow-1">
-                    <button type="button" class="btn btn-warning btn-sm" onclick="renewAccess()">
-                        <i class="fas fa-calendar-plus mr-1"></i> Renovar
-                    </button>
+                <div class="row">
+                    <div class="col-md-6">
+                         <div class="wam-input-group">
+                            <label>Site Principal</label>
+                            <input type="url" name="site_url" id="user_site_url" placeholder="https://seusite.com">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="wam-input-group">
+                            <label>Limite de Tokens</label>
+                            <input type="number" name="token_limit" id="user_token_limit" value="1" min="1" required>
+                        </div>
+                    </div>
                 </div>
-                <small class="text-muted">Deixe em branco para acesso vitalício.</small>
-            </div>
 
-            <div class="wam-input-group">
-                <label id="pwdLabel">Senha de Acesso</label>
-                <div class="d-flex gap-2">
-                    <input type="text" name="password" id="user_password" placeholder="Mínimo 6 caracteres" class="flex-grow-1">
-                    <button type="button" class="btn btn-secondary btn-sm" onclick="generatePassword()" title="Gerar Senha Aleatória">
-                        <i class="fas fa-sync-alt"></i>
-                    </button>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="wam-input-group">
+                            <label>Expiração de Acesso</label>
+                            <div class="d-flex gap-2">
+                                <input type="date" name="access_expires_at" id="user_access_expires_at" class="flex-grow-1">
+                                <button type="button" class="btn btn-warning btn-sm" onclick="renewAccess()">
+                                    <i class="fas fa-calendar-plus mr-1"></i> Renovar
+                                </button>
+                            </div>
+                            <small class="text-muted">Deixe em branco para vitalício.</small>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="wam-input-group">
+                            <label>Token de Cliente Associado (Herança)</label>
+                            <select name="client_license_id" id="user_client_license_id">
+                                <option value="">Nenhum token associado</option>
+                                <?php foreach ($all_licenses as $license): ?>
+                                    <option value="<?php echo $license['id']; ?>">
+                                        <?php echo htmlspecialchars($license['name']); ?> (<?php echo substr($license['secret'], 0, 10); ?>...)
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    </div>
                 </div>
-                <small class="text-muted" id="pwdHint" style="display:none;">Deixe em branco para manter a senha atual.</small>
-            </div>
 
-            <button type="submit" class="wam-submit-btn">
-                <i class="fas fa-save mr-2"></i> Salvar Usuário
-            </button>
+                <div class="wam-input-group">
+                    <label id="pwdLabel">Senha de Acesso</label>
+                    <div class="d-flex gap-2">
+                        <input type="text" name="password" id="user_password" placeholder="Mínimo 6 caracteres" class="flex-grow-1">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="generatePassword()" title="Gerar Senha Aleatória">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+                    <small class="text-muted" id="pwdHint" style="display:none;">Deixe em branco para manter a senha atual.</small>
+                </div>
+            </div> <!-- End of modal-body -->
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" onclick="closeModal('userModal')">Cancelar</button>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save mr-2"></i> Salvar Usuário
+                </button>
+            </div>
         </form>
     </div>
 </div>
@@ -264,8 +300,12 @@ function openUserModal(data = null) {
     const pwdHint = document.getElementById('pwdHint');
     const pwdInput = document.getElementById('user_password');
     
+    const userUsername = document.getElementById('user_username');
+    
     form.reset();
     document.getElementById('user_id').value = "0";
+    userUsername.readOnly = false;
+    userUsername.style.backgroundColor = 'transparent';
     pwdLabel.textContent = "Senha de Acesso";
     pwdHint.style.display = 'none';
     pwdInput.required = true;
@@ -274,6 +314,9 @@ function openUserModal(data = null) {
         title.textContent = 'Editar Usuário: ' + data.name;
         document.getElementById('user_id').value = data.id;
         document.getElementById('user_name').value = data.name;
+        document.getElementById('user_username').value = data.username || '';
+        userUsername.readOnly = true;
+        userUsername.style.backgroundColor = '#f8fafc';
         document.getElementById('user_email').value = data.email;
         document.getElementById('user_role').value = data.role;
         document.getElementById('user_token_limit').value = data.token_limit || 1;

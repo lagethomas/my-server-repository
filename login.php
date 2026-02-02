@@ -16,12 +16,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         die('Erro de segurança: Token CSRF inválido.');
     }
 
-    $email = filter_input(INPUT_POST, 'email', FILTER_SANITIZE_EMAIL);
+    $login_identity = $_POST['email'] ?? ''; // Can be email or username
     $password = $_POST['password'] ?? '';
 
-    if ($email && $password) {
-        $stmt = $pdo->prepare('SELECT * FROM users WHERE email = ?');
-        $stmt->execute([$email]);
+    if ($login_identity && $password) {
+        $stmt = $pdo->prepare('SELECT * FROM users WHERE email = ? OR username = ?');
+        $stmt->execute([$login_identity, $login_identity]);
         $user = $stmt->fetch();
 
         if ($user && password_verify($password, $user['password'])) {
@@ -91,8 +91,8 @@ $csrf_token = CSRF::generateToken();
             <input type="hidden" name="csrf_token" value="<?php echo $csrf_token; ?>">
             
             <div class="wam-input-group" style="position: relative;">
-                <label>E-mail Corporativo</label>
-                <input type="text" name="email" id="emailInput" required autofocus placeholder="username" autocomplete="off">
+                <label>E-mail ou Usuário</label>
+                <input type="text" name="email" id="emailInput" required autofocus placeholder="email@exemplo.com ou usuario" autocomplete="off">
                 <div id="domain-suggestions" style="display: none; position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); z-index: 1000; max-height: 200px; overflow-y: auto; margin-top: 5px;"></div>
                 
                 <?php

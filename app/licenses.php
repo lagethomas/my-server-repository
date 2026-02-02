@@ -191,7 +191,7 @@ include '../includes/header.php';
 
 <!-- Modal -->
 <div id="licenseModal" class="modal-overlay">
-    <div class="modal-content" style="max-width: 500px;">
+    <div class="modal-content" style="max-width: 800px;">
         <div class="modal-header">
             <h2 id="modalTitle">Novo Cliente</h2>
             <button type="button" class="modal-close" onclick="closeModal('licenseModal')">&times;</button>
@@ -205,6 +205,11 @@ include '../includes/header.php';
                 <div class="wam-input-group">
                     <label>Nome do Cliente / Identificador</label>
                     <input type="text" name="name" id="license_name" placeholder="Ex: Agência Digital X" required>
+                    <small class="text-muted">Este nome serve apenas para sua organização interna no painel.</small>
+                </div>
+
+                <div class="mrs-success-box mt-3">
+                    ℹ️ <strong>Informação:</strong> Ao salvar, um token (secret) único será gerado para este cliente. Você poderá vinculá-lo a novos usuários para que eles herdem plugins.
                 </div>
             </div>
             <div class="modal-footer">
