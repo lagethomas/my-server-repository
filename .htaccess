@@ -1,0 +1,37 @@
+# Proteção Global - Antigravity
+Options -Indexes
+
+# Bloquear acesso a arquivos sensíveis por extensão
+<FilesMatch "\.(sql|ini|env|log|bak|swp|dist|git|zip|tar|gz|rar)$">
+    <IfModule authz_core_module>
+        Require all denied
+    </IfModule>
+    <IfModule !authz_core_module>
+        Order deny,allow
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Bloquear acesso a arquivos que começam com ponto (ex: .htaccess, .env, .git)
+<FilesMatch "^\.">
+    <IfModule authz_core_module>
+        Require all denied
+    </IfModule>
+    <IfModule !authz_core_module>
+        Order deny,allow
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Bloquear acesso direto aos diretórios sensíveis
+RewriteEngine On
+RewriteRule ^(config|includes|logs)/.*$ - [F,L]
+RewriteRule ^\. - [F,L]
+
+# Configurações Adicionais de Segurança
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set X-XSS-Protection "1; mode=block"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
