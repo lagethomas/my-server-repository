@@ -370,9 +370,9 @@ $api_base = $protocol . $host . "/wp-json/wp/v2/wpm_updater";
                             </div>
                         </div>
 
-                        <?php if ($is_admin): ?>
-                            <!-- Plugins Extras (Admin Only) -->
-                            <div class="mt-4 pt-4 border-top">
+                        <!-- Plugins Extras -->
+                        <div id="adminPluginsSection" class="mt-4 pt-4 border-top" style="display: none;">
+                            <?php if ($is_admin): ?>
                                 <div class="d-flex align-items-center mb-4 bg-light p-3 rounded border">
                                     <div class="mr-3">
                                         <label class="wam-switch">
@@ -384,9 +384,11 @@ $api_base = $protocol . $host . "/wp-json/wp/v2/wpm_updater";
                                         <label for="tokenIsMaster" class="mb-0 font-weight-bold text-primary cursor-pointer">Token Master (Acesso a TODO o repositório)</label>
                                     </div>
                                 </div>
+                            <?php endif; ?>
 
-                                <div class="wam-input-group mb-2">
-                                    <label>Plugins Extras (Adicionados pelo Admin)</label>
+                            <div class="wam-input-group mb-2">
+                                <label>Plugins Extras (Adicionados pelo Admin)</label>
+                                <?php if ($is_admin): ?>
                                     <div class="mrs-plugin-search-container d-flex">
                                         <div class="plugin-results-list flex-1">
                                             <input type="text" id="adminSearch" placeholder="Busque plugins extras..." autocomplete="off">
@@ -394,16 +396,16 @@ $api_base = $protocol . $host . "/wp-json/wp/v2/wpm_updater";
                                         </div>
                                         <button type="button" class="btn btn-light border ml-2" style="height: 52px;" onclick="addAllAdmin()"><i class="fas fa-plus mr-1"></i> Todos</button>
                                     </div>
+                                <?php endif; ?>
 
-                                    <input type="hidden" name="admin_plugins" id="tokenAdminPlugins">
-                                    <div id="adminChips" class="d-flex flex-wrap gap-2 p-3 bg-light rounded border min-height-80 mb-2"></div>
-                                    
-                                    <div class="mrs-success-box">
-                                        ℹ️ <strong>Plugins Extras:</strong> Estes plugins são adicionados por você e estarão disponíveis na API do usuário, mesmo que não estejam no repositório dele. O usuário não pode removê-los.
-                                    </div>
+                                <input type="hidden" name="admin_plugins" id="tokenAdminPlugins">
+                                <div id="adminChips" class="d-flex flex-wrap gap-2 p-3 bg-light rounded border min-height-80 mb-2"></div>
+                                
+                                <div class="mrs-success-box">
+                                    ℹ️ <strong>Plugins Extras:</strong> Estes plugins são adicionados pelo administrador e estão disponíveis para este token. <?php echo $is_admin ? 'O usuário não pode removê-los.' : 'Você não pode removê-los.'; ?>
                                 </div>
                             </div>
-                        <?php endif; ?>
+                        </div>
                     </div>
                 </div>
             </div> <!-- End modal-body -->
@@ -419,6 +421,8 @@ $api_base = $protocol . $host . "/wp-json/wp/v2/wpm_updater";
 </div>
 
 <script>
+const isAdmin = <?php echo $is_admin ? 'true' : 'false'; ?>;
+const userLicenseSecret = <?php echo json_encode($license_secret); ?>;
 const allPlugins = <?php echo $plugins_json; ?>;
 const apiBaseUrl = "<?php echo $api_base; ?>";
 
@@ -452,17 +456,19 @@ function updateStatusReadonly() {
  * Renders a MRS style badge
  */
 function renderBadge(id, listType) {
+    const canRemove = isAdmin || listType !== 'admin';
+    
     if (id === '*') {
         return `
             <span class="mrs-plugin-badge">
                 Todos os Plugins (*) 
                 <span class="mrs-vis-mini-badge">Público</span>
-                <span class="fas fa-times-circle remove-plugin ml-2" onclick="removePluginId('${id}', '${listType}')"></span>
+                ${canRemove ? `<span class="fas fa-times-circle remove-plugin ml-2" onclick="removePluginId('${id}', '${listType}')"></span>` : ''}
             </span>`;
     }
 
     const plugin = allPlugins.find(p => p.id == id);
-    if (!plugin) return `<span class="mrs-plugin-badge">ID ${id} <span class="fas fa-times-circle remove-plugin ml-2" onclick="removePluginId('${id}', '${listType}')"></span></span>`;
+    if (!plugin) return `<span class="mrs-plugin-badge">ID ${id} ${canRemove ? `<span class="fas fa-times-circle remove-plugin ml-2" onclick="removePluginId('${id}', '${listType}')"></span>` : ''}</span>`;
 
     const isPublic = plugin.allowed_tokens === '*';
     const visLabel = isPublic ? 'Público' : 'Privado';
@@ -472,7 +478,7 @@ function renderBadge(id, listType) {
         <span class="mrs-plugin-badge">
             ${plugin.name}
             <span class="mrs-vis-mini-badge ${visClass}">${visLabel}</span>
-            <span class="fas fa-times-circle remove-plugin" onclick="removePluginId('${id}', '${listType}')"></span>
+            ${canRemove ? `<span class="fas fa-times-circle remove-plugin ml-2" onclick="removePluginId('${id}', '${listType}')"></span>` : ''}
         </span>`;
 }
 
@@ -624,7 +630,8 @@ function openTokenModal(data = null) {
         
         if (document.getElementById('tokenAdminPlugins')) {
             document.getElementById('tokenAdminPlugins').value = data.admin_plugins || '';
-            document.getElementById('tokenIsMaster').checked = (data.is_master == 1);
+            const isMasterEl = document.getElementById('tokenIsMaster');
+            if (isMasterEl) isMasterEl.checked = (data.is_master == 1);
         }
 
         // Show endpoint
@@ -634,7 +641,17 @@ function openTokenModal(data = null) {
     
     updateStatusReadonly();
     updateChips('allowed');
-    if (<?php echo $is_admin ? 'true' : 'false'; ?>) updateChips('admin');
+    
+    // Manage Admin Plugins visibility for non-admins
+    const adminPluginsValue = data ? (data.admin_plugins || '') : '';
+    const hasAdminPlugins = adminPluginsValue.trim().length > 0;
+    
+    if (isAdmin || hasAdminPlugins) {
+        document.getElementById('adminPluginsSection').style.display = 'block';
+        updateChips('admin');
+    } else {
+        document.getElementById('adminPluginsSection').style.display = 'none';
+    }
     
     openModal('tokenModal');
 }
