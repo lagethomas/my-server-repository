@@ -28,6 +28,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['settings']) || isset($_POST['save_smtp'])) {
         // Handle standard settings
         if (isset($_POST['settings'])) {
+            // Handle checkboxes in settings array
+            if ($active_tab === 'security') {
+                if (!isset($_POST['settings']['recaptcha_enabled'])) {
+                    $_POST['settings']['recaptcha_enabled'] = '0';
+                }
+            }
+            
             foreach ($_POST['settings'] as $key => $value) {
                 $stmt = $pdo->prepare("INSERT INTO settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = ?");
                 $stmt->execute([$key, $value, $value]);
@@ -413,6 +420,76 @@ include '../includes/header.php';
                 </div>
             </div>
         </div>
+    </div>
+
+    <!-- Card 4: Google reCAPTCHA -->
+    <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px; overflow: hidden;">
+        <div class="card-header bg-white py-4 px-4 border-bottom">
+            <h5 class="mb-0 font-weight-bold text-dark"><i class="fas fa-shield-alt mr-2 text-info"></i> Proteção Google reCAPTCHA</h5>
+        </div>
+        <div class="card-body p-4">
+            <div class="alert alert-light border mb-4">
+                <i class="fas fa-info-circle mr-2 text-primary"></i> 
+                 <a href="https://www.google.com/recaptcha/admin/create" target="_blank" class="font-weight-bold">Clique aqui para obter suas chaves reCAPTCHA v2 ou v3</a>
+            </div>
+
+            <div class="row pt-2">
+                <div class="col-md-6 text-left">
+                    <div class="wam-input-group mb-4">
+                        <label class="font-weight-bold mb-2 d-block">Versão do reCAPTCHA</label>
+                        <select name="settings[recaptcha_version]" id="wam_recaptcha_version" class="form-control">
+                            <option value="v2" <?php echo ($settings_raw['recaptcha_version'] ?? 'v2') === 'v2' ? 'selected' : ''; ?>>v2 Checkbox (Eu não sou um robô)</option>
+                            <option value="v3" <?php echo ($settings_raw['recaptcha_version'] ?? 'v2') === 'v3' ? 'selected' : ''; ?>>v3 Invisível (Baseado em Score)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-6 text-left">
+                    <div class="wam-input-group mb-4">
+                        <label class="font-weight-bold mb-2 d-block">Status da Proteção</label>
+                        <div class="toggle-container m-0 p-2" style="border: none; background: #f8fafc; display: flex; align-items: center; gap: 10px; border-radius: 8px; height: 48px;">
+                            <label class="wam-switch">
+                                <input type="checkbox" name="settings[recaptcha_enabled]" value="1" <?php echo ($settings_raw['recaptcha_enabled'] ?? '0') === '1' ? 'checked' : ''; ?>>
+                                <span class="wam-slider"></span>
+                            </label>
+                            <span class="font-weight-bold small">Ativar reCAPTCHA</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row pt-2">
+                <div class="col-md-6 text-left">
+                    <div class="wam-input-group mb-4">
+                        <label class="font-weight-bold mb-2 d-block">Chave do Site (Site Key)</label>
+                        <input type="text" name="settings[recaptcha_site_key]" value="<?php echo htmlspecialchars($settings_raw['recaptcha_site_key'] ?? ''); ?>" class="form-control" placeholder="6Ld...">
+                    </div>
+                </div>
+                <div class="col-md-6 text-left">
+                    <div class="wam-input-group mb-4">
+                        <label class="font-weight-bold mb-2 d-block">Chave Secreta (Secret Key)</label>
+                        <input type="password" name="settings[recaptcha_secret_key]" value="<?php echo htmlspecialchars($settings_raw['recaptcha_secret_key'] ?? ''); ?>" class="form-control" placeholder="••••••••">
+                    </div>
+                </div>
+            </div>
+
+            <div id="wam_score_row" style="<?php echo ($settings_raw['recaptcha_version'] ?? 'v2') === 'v3' ? '' : 'display:none;'; ?>">
+                <div class="row pt-2">
+                    <div class="col-md-6 text-left">
+                        <div class="wam-input-group mb-4">
+                            <label class="font-weight-bold mb-2 d-block">Score Mínimo (v3)</label>
+                            <input type="number" name="settings[recaptcha_score]" value="<?php echo htmlspecialchars($settings_raw['recaptcha_score'] ?? '0.5'); ?>" step="0.1" min="0" max="1" class="form-control">
+                            <small class="text-muted">De 0.0 (robô) a 1.0 (humano). Recomendado: 0.5</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <button type="submit" class="btn btn-primary btn-lg px-5">
+            <i class="fas fa-save mr-2"></i> Salvar Configurações de Segurança
+        </button>
     </div>
     <?php endif; ?>
 
@@ -828,6 +905,15 @@ document.addEventListener('DOMContentLoaded', () => {
             setTimeout(() => wamShowNotification('success', messages[msg]), 100);
             window.history.replaceState({}, document.title, window.location.pathname + (urlParams.get('tab') ? '?tab=' + urlParams.get('tab') : ''));
         }
+    }
+
+    // Toggle Score Row for reCAPTCHA
+    const recaptchaVersion = document.getElementById('wam_recaptcha_version');
+    const scoreRow = document.getElementById('wam_score_row');
+    if (recaptchaVersion && scoreRow) {
+        recaptchaVersion.addEventListener('change', function() {
+            scoreRow.style.display = this.value === 'v3' ? 'block' : 'none';
+        });
     }
 
     // File Label Update

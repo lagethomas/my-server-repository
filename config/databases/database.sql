@@ -141,4 +141,9 @@ INSERT IGNORE INTO `settings` (`setting_key`, `setting_value`) VALUES
 ('cleanup_grace_period_days', '15'),
 ('cron_secret_key', 'repo-default-secret'),
 ('login_autocomplete_domains', '@wpmasters.com.br'),
-('last_cron_execution', '0');
+('last_cron_execution', '0'),
+('recaptcha_enabled', '0'),
+('recaptcha_version', 'v2'),
+('recaptcha_site_key', ''),
+('recaptcha_secret_key', ''),
+('recaptcha_score', '0.5');
