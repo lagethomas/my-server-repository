@@ -45,7 +45,7 @@ $tokens = $stmt->fetchAll();
 
 // Fetch plugins for calculation and autocomplete
 // We fetch everything for the count calculation, but JS will filter for autocomplete
-$stmt = $pdo->query("SELECT id, name, slug, allowed_tokens, author_id FROM plugins WHERE deleted_at IS NULL ORDER BY name ASC");
+$stmt = $pdo->query("SELECT id, name, slug, allowed_tokens, author_id FROM plugins WHERE deleted_at IS NULL AND status = 'publish' ORDER BY name ASC");
 $available_plugins = $stmt->fetchAll();
 $available_plugins = array_map(function($p) {
     $allowed = $p['allowed_tokens'] ?? '';
@@ -176,28 +176,40 @@ $api_base = $protocol . $host . "/wp-json/wp/v2/wpm_updater";
                                 $has_access = false;
                                 $p_id = (string)$p['id'];
                                 $p_allowed_tokens = $p['allowed_tokens'] ?? '';
-                                $p_allowed_arr = array_map('trim', explode(',', $p_allowed_tokens));
-
+                                
                                 // 1. Check if explicitly allowed on Token (Admin or User list)
-                                if (in_array($p_id, $allowed_arr) || in_array($p_id, $admin_arr)) {
+                                $is_explicitly_allowed = (in_array($p_id, $allowed_arr) || in_array($p_id, $admin_arr));
+                                if ($is_explicitly_allowed) {
                                     $has_access = true;
                                 }
 
-                                // 2. Check Wildcard (*) on Token - Only counts owner's plugins
+                                // 2. Check Wildcard (*) on Token - Includes owner's plugins
                                 if (!$has_access && $has_wildcard && $p['author_id'] == $t['user_id']) {
                                     $has_access = true;
                                 }
 
                                 if (!$has_access) continue;
 
-                                // 3. Check Visibility/License (Mirroring repository.php logic)
-                                $is_public_plugin = ($p_allowed_tokens === '*');
-                                if ($is_public_plugin) {
+                                // 3. Check Visibility/License
+                                // If explicitly allowed in the token settings, we count it.
+                                // Otherwise (wildcard), we check if it's public or if the token has a specific license.
+                                if ($is_explicitly_allowed) {
                                     $p_count++;
                                 } else {
-                                    // Private plugin - requires token secret OR owner's license secret to be in plugin's allowed list
-                                    if (in_array($t['secret'], $p_allowed_arr) || (!empty($t['owner_license_secret']) && in_array($t['owner_license_secret'], $p_allowed_arr))) {
+                                    // Robust check for public status (matching repository.php)
+                                    $is_public_plugin = (strpos($p_allowed_tokens, '*') !== false);
+                                    
+                                    if ($is_public_plugin) {
                                         $p_count++;
+                                    } else {
+                                        // Private plugin via wildcard - requires token secret OR owner's license secret
+                                        // Robust expansion of allowed tokens (matching repository.php)
+                                        $normalized = str_replace([',', ' ', ';', "\r\n", "\n", "\r"], '|', $p_allowed_tokens);
+                                        $p_allowed_arr = array_map('trim', explode('|', $normalized));
+                                        
+                                        if (in_array($t['secret'], $p_allowed_arr) || (!empty($t['owner_license_secret']) && in_array($t['owner_license_secret'], $p_allowed_arr))) {
+                                            $p_count++;
+                                        }
                                     }
                                 }
                             }
