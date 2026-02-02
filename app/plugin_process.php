@@ -74,35 +74,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    if ($id > 0) {
-        // Update
-        $sql = "UPDATE plugins SET name = ?, slug = ?, version = ?, author_name = ?, author_url = ?, status = ?, allowed_tokens = ?";
-        $params = [$name, $slug, $version, $author_name, $author_url, $status, $allowed_tokens];
-        
-        if ($file_path) {
-            $sql .= ", file_path = ?";
-            $params[] = $file_path;
-        }
-        
-        $sql .= " WHERE id = ?";
-        if (!Auth::isAdmin()) {
-            $sql .= " AND author_id = ?";
-            $params[] = $id;
-            $params[] = $user_id;
+    try {
+        if ($id > 0) {
+            // Update
+            $sql = "UPDATE plugins SET name = ?, slug = ?, version = ?, author_name = ?, author_url = ?, status = ?, allowed_tokens = ?";
+            $params = [$name, $slug, $version, $author_name, $author_url, $status, $allowed_tokens];
+            
+            if ($file_path) {
+                $sql .= ", file_path = ?";
+                $params[] = $file_path;
+            }
+            
+            $sql .= " WHERE id = ?";
+            if (!Auth::isAdmin()) {
+                $sql .= " AND author_id = ?";
+                $params[] = $id;
+                $params[] = $user_id;
+            } else {
+                $params[] = $id;
+            }
+            
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute($params);
+            header("Location: plugins.php?msg=updated&tab=" . ($_GET['tab'] ?? 'meus'));
+            exit;
         } else {
-            $params[] = $id;
+            // Insert
+            $stmt = $pdo->prepare("INSERT INTO plugins (name, slug, version, file_path, author_id, author_name, author_url, allowed_tokens, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $stmt->execute([$name, $slug, $version, $file_path, $user_id, $author_name, $author_url, $allowed_tokens, $status]);
+            header("Location: plugins.php?msg=created&tab=" . ($_GET['tab'] ?? 'meus'));
+            exit;
         }
-        
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute($params);
-        header("Location: plugins.php?msg=updated&tab=" . ($_GET['tab'] ?? 'meus'));
-        exit;
-    } else {
-        // Insert
-        $stmt = $pdo->prepare("INSERT INTO plugins (name, slug, version, file_path, author_id, author_name, author_url, allowed_tokens, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
-        $stmt->execute([$name, $slug, $version, $file_path, $user_id, $author_name, $author_url, $allowed_tokens, $status]);
-        header("Location: plugins.php?msg=created&tab=" . ($_GET['tab'] ?? 'meus'));
-        exit;
+    } catch (PDOException $e) {
+        if ($e->getCode() == 23000) {
+            header("Location: plugins.php?msg=error_duplicate&tab=" . ($_GET['tab'] ?? 'meus'));
+            exit;
+        }
+        die("Erro ao processar plugin: " . $e->getMessage());
     }
 
 } elseif (isset($_GET['action']) && $_GET['action'] === 'delete' && isset($_GET['id'])) {
@@ -131,7 +139,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt = $pdo->prepare("UPDATE plugins SET deleted_at = CURRENT_TIMESTAMP WHERE id = ?");
         $stmt->execute([$id]);
         
-        header("Location: plugins.php?deleted=1");
+        header("Location: plugins.php?msg=deleted");
         exit;
     }
 }

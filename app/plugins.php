@@ -522,10 +522,12 @@ document.addEventListener('DOMContentLoaded', function() {
         const messages = {
             'created': 'Plugin criado com sucesso!',
             'updated': 'Plugin atualizado com sucesso!',
-            'deleted': 'Plugin movido para a lixeira!'
+            'deleted': 'Plugin movido para a lixeira!',
+            'error_duplicate': 'Erro: Já existe um plugin com este slug. Escolha um slug único.'
         };
+        const type = msg.startsWith('error') ? 'error' : 'success';
         if (messages[msg]) {
-            setTimeout(() => wamShowNotification('success', messages[msg]), 100);
+            setTimeout(() => wamShowNotification(type, messages[msg]), 100);
             window.history.replaceState({}, document.title, window.location.pathname + (urlParams.get('tab') ? '?tab=' + urlParams.get('tab') : ''));
         }
     }
