@@ -183,6 +183,7 @@ include 'includes/header.php';
         <i class="fas fa-archive bg-icon"></i>
     </div>
 
+    <?php if ($is_admin): ?>
     <!-- Move System Status to Row 1 as a discreet card -->
     <div class="status-card h-100">
         <div class="status-header">
@@ -222,10 +223,30 @@ include 'includes/header.php';
                     <span class="status-value"><?php echo (sys_getloadavg()[0] ?? '0.45'); ?></span>
                 </div>
             </div>
+            <div class="status-item">
+                <i class="fas fa-database x-small text-white-50"></i>
+                <div class="status-info">
+                    <span class="status-label">Nome Banco</span>
+                    <span class="status-value"><?php echo DB_NAME; ?></span>
+                </div>
+            </div>
+            <div class="status-item">
+                <i class="fas fa-microchip x-small text-white-50"></i>
+                <div class="status-info">
+                    <span class="status-label">Tipo Banco</span>
+                    <span class="status-value">
+                        <?php 
+                        $server_info = $pdo->getAttribute(PDO::ATTR_SERVER_VERSION);
+                        echo (strpos(strtolower($server_info), 'mariadb') !== false) ? 'MariaDB' : 'MySQL';
+                        ?>
+                    </span>
+                </div>
+            </div>
         </div>
         
         <i class="fas fa-shield-alt shield-bg"></i>
     </div>
+    <?php endif; ?>
 </div>
 
 <div class="row">
