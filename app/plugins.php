@@ -124,10 +124,18 @@ include '../includes/header.php';
         </a>
         <?php endif; ?>
     </div>
-    <div style="position: relative; width: 250px;">
-        <i class="fas fa-search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 0.9rem;"></i>
-        <input type="text" id="tableSearch" placeholder="Buscar nesta lista..." 
-               style="width: 100%; padding: 8px 12px 8px 35px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 0.85rem; outline: none; transition: all 0.2s;">
+    <div style="display: flex; align-items: center; gap: 10px;">
+        <div class="btn-group btn-group-sm bg-light p-1" style="border-radius: 8px; border: 1px solid #e2e8f0; gap: 4px;">
+            <button type="button" class="btn btn-sm active filter-btn" data-filter="all" style="font-size: 0.75rem; font-weight: 600; border-radius: 6px; transition: all 0.2s; border: none; padding: 4px 10px;">Todos</button>
+            <button type="button" class="btn btn-sm filter-btn" data-filter="publico" data-color="#10b981" style="font-size: 0.75rem; font-weight: 600; border-radius: 6px; transition: all 0.2s; border: none; padding: 4px 10px;">Público</button>
+            <button type="button" class="btn btn-sm filter-btn" data-filter="restrito" data-color="#f59e0b" style="font-size: 0.75rem; font-weight: 600; border-radius: 6px; transition: all 0.2s; border: none; padding: 4px 10px;">Restrito</button>
+            <button type="button" class="btn btn-sm filter-btn" data-filter="privado" data-color="#ef4444" style="font-size: 0.75rem; font-weight: 600; border-radius: 6px; transition: all 0.2s; border: none; padding: 4px 10px;">Privado</button>
+        </div>
+        <div style="position: relative; width: 220px;">
+            <i class="fas fa-search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 0.9rem;"></i>
+            <input type="text" id="tableSearch" placeholder="Buscar..." 
+                   style="width: 100%; padding: 6px 10px 6px 35px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 0.85rem; outline: none; transition: all 0.2s;">
+        </div>
     </div>
 </div>
 
@@ -148,16 +156,21 @@ include '../includes/header.php';
                     <?php if (empty($plugins)): ?>
                         <tr><td colspan="5" class="text-center py-5">Nenhum plugin cadastrado ainda.</td></tr>
                     <?php else: ?>
-                        <?php foreach ($plugins as $plugin): ?>
-                            <tr>
+                        <?php foreach ($plugins as $plugin): 
+                            $allowed = $plugin['allowed_tokens'] ?? '';
+                            $acesso_type = 'privado';
+                            if ($allowed === '*') $acesso_type = 'publico';
+                            elseif (!empty($allowed)) $acesso_type = 'restrito';
+                        ?>
+                            <tr data-acesso="<?php echo $acesso_type; ?>">
                                 <td>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <div class="font-weight-bold text-dark"><?php echo htmlspecialchars($plugin['name']); ?></div>
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        <div class="font-weight-bold text-dark" style="font-size: 14px; letter-spacing: -0.2px;"><?php echo htmlspecialchars($plugin['name']); ?></div>
                                         <?php if ($plugin['is_inherited']): ?>
-                                            <span class="badge badge-danger uppercase" style="font-size: 9px; letter-spacing: 0.5px; background-color: #ef4444;color: #ffffff">Herdado</span>
+                                            <span class="badge badge-danger uppercase" style="font-size: 8px; letter-spacing: 0.5px; background-color: #ef4444; color: #ffffff; padding: 2px 5px;">Herdado</span>
                                         <?php endif; ?>
                                     </div>
-                                    <code class="x-small"><?php echo htmlspecialchars($plugin['slug']); ?></code>
+                                    <code class="text-muted" style="font-size: 11px; opacity: 0.8;"><?php echo htmlspecialchars($plugin['slug']); ?></code>
                                 </td>
                                 <td><span class="badge badge-secondary"><?php echo htmlspecialchars($plugin['version']); ?></span></td>
                                 <td>
@@ -178,7 +191,7 @@ include '../includes/header.php';
                                         <strong><?php echo $plugin['download_count']; ?></strong> downloads
                                     </div>
                                 </td>
-                                <td class="text-right">
+                                <td>
                                     <?php if (!$plugin['is_inherited']): ?>
                                         <button type="button" class="btn btn-sm btn-light border" title="Editar" 
                                                 onclick='openPluginModal(<?php echo json_encode($plugin); ?>)'>
@@ -516,20 +529,66 @@ document.addEventListener('DOMContentLoaded', function() {
             window.history.replaceState({}, document.title, window.location.pathname + (urlParams.get('tab') ? '?tab=' + urlParams.get('tab') : ''));
         }
     }
-    // Table filtering logic
+    // Unified filtering logic
     const searchInput = document.getElementById('tableSearch');
-    if (searchInput) {
-        searchInput.addEventListener('input', function() {
-            const val = this.value.toLowerCase().trim();
-            const rows = document.querySelectorAll('table tbody tr');
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    let currentFilter = 'all';
+
+    function applyFilters() {
+        const searchVal = searchInput ? searchInput.value.toLowerCase().trim() : '';
+        const rows = document.querySelectorAll('table tbody tr[data-acesso]');
+        
+        rows.forEach(row => {
+            const rowText = row.textContent.toLowerCase();
+            const rowAcesso = row.getAttribute('data-acesso');
             
-            rows.forEach(row => {
-                if (row.cells.length <= 1 && row.textContent.includes('cadastrado')) return;
-                const text = row.textContent.toLowerCase();
-                row.style.display = text.includes(val) ? '' : 'none';
-            });
+            const matchesSearch = rowText.includes(searchVal);
+            const matchesFilter = currentFilter === 'all' || rowAcesso === currentFilter;
+            
+            row.style.display = (matchesSearch && matchesFilter) ? '' : 'none';
         });
     }
+
+    if (searchInput) {
+        searchInput.addEventListener('input', applyFilters);
+    }
+
+    filterButtons.forEach(btn => {
+        // Set initial state for 'all'
+        if (btn.getAttribute('data-filter') === 'all') {
+            btn.style.backgroundColor = '#fff';
+            btn.style.boxShadow = '0 1px 3px rgba(0,0,0,0.1)';
+            btn.style.color = 'var(--primary)';
+        } else {
+            btn.style.backgroundColor = 'transparent';
+            btn.style.color = '#64748b';
+        }
+
+        btn.addEventListener('click', function() {
+            filterButtons.forEach(b => {
+                b.classList.remove('active');
+                b.style.backgroundColor = 'transparent';
+                b.style.color = '#64748b';
+                b.style.boxShadow = 'none';
+            });
+            
+            this.classList.add('active');
+            const color = this.getAttribute('data-color');
+            
+            if (color) {
+                this.style.backgroundColor = color;
+                this.style.color = '#fff';
+            } else {
+                // All button
+                this.style.backgroundColor = '#fff';
+                this.style.boxShadow = '0 1px 3px rgba(0,0,0,0.1)';
+                this.style.color = 'var(--primary)';
+            }
+            
+            currentFilter = this.getAttribute('data-filter');
+            applyFilters();
+        });
+    });
 });
 </script>
 
