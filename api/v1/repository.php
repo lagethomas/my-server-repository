@@ -10,7 +10,7 @@ header('Content-Type: application/json');
 
 // --- Main Inputs ---
 $api_token_secret = $_GET['token'] ?? ''; // Primary connection token
-$client_license_secret = $_GET['client_token'] ?? $api_token_secret; // Specific plugin license
+$client_license_secret = $_GET['client_token'] ?? null; // Specific plugin license (null if not provided)
 $requesting_site_url = $_GET['requesting_site_url'] ?? $_SERVER['HTTP_REFERER'] ?? '';
 
 // --- SECURITY: Block Direct Browser Access ---
@@ -38,6 +38,10 @@ $stmt = $pdo->prepare("SELECT t.*, u.access_expires_at, l.secret as owner_licens
                        WHERE t.secret = ? AND t.status = 'active'");
 $stmt->execute([$api_token_secret]);
 $token = $stmt->fetch();
+
+if ($token && !empty($token['expires_at'])) {
+    header('X-MRP-Token-Expires: ' . $token['expires_at']);
+}
 
 if (!$token) {
     http_response_code(403);
@@ -229,7 +233,12 @@ foreach ($all_plugins as $plugin) {
         'visibility' => $visibility,
         'meta'      => [
             'mtf_versao' => $plugin['version'],
-            'mtf_url'    => "$download_base?token=" . urlencode($api_token_secret) . "&plugin_id=" . $plugin['id'] . "&client_token=" . urlencode($client_license_secret) . "&requesting_site_url=" . urlencode($requesting_site_url),
+            'mtf_url'    => $download_base . '?' . http_build_query(array_filter([
+                'token' => $api_token_secret,
+                'plugin_id' => $plugin['id'],
+                'client_token' => $client_license_secret, // Only included if not null
+                'requesting_site_url' => $requesting_site_url
+            ], function($value) { return $value !== null && $value !== ''; })),
             'author_name' => $plugin['author_name'],
             'author_url'  => $plugin['author_url'],
         ],
@@ -251,5 +260,6 @@ $repository_name = $pdo->query("SELECT setting_value FROM settings WHERE setting
 echo json_encode([
     'repository_name'  => $repository_name,
     'token_name'       => $token['name'],
+    'expires_at'       => $token['expires_at'],
     'plugins'          => array_values($filtered_plugins)
 ]);
