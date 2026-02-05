@@ -499,6 +499,11 @@ $csrf_token = CSRF::generateToken();
         const suggestionsBox = document.getElementById('domain-suggestions');
         const domains = <?php echo json_encode($domains_list); ?>;
 
+        // Check for expiration notice
+        if (urlParams.get('expired') === '1') {
+            setTimeout(() => wamShowNotification('warning', 'Acesso Parcial: Sua assinatura expirou. O menu estará limitado até a regularização do pagamento.'), 200);
+        }
+
         loginForm.addEventListener('submit', async function(e) {
             e.preventDefault();
             

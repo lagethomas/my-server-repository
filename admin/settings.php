@@ -72,6 +72,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
+    if (isset($_POST['save_mercadopago'])) {
+        $mp_token = $_POST['mp_access_token'] ?? '';
+        $stmt = $pdo->prepare("INSERT INTO settings (setting_key, setting_value) VALUES ('mp_access_token', ?) ON DUPLICATE KEY UPDATE setting_value = ?");
+        $stmt->execute([$mp_token, $mp_token]);
+        
+        header('Location: settings.php?msg=success&tab=mercadopago');
+        exit;
+    }
+
     // Client Plugin Actions
     if (isset($_FILES['client_plugin']) && $_FILES['client_plugin']['error'] === UPLOAD_ERR_OK) {
         $upload_dir = '../uploads/client-plugin/';
@@ -276,6 +285,7 @@ include '../includes/header.php';
     <a href="?tab=security" class="tab-link <?php echo $active_tab === 'security' ? 'active' : ''; ?>"><i class="fas fa-shield-alt"></i> Segurança</a>
     <a href="?tab=smtp" class="tab-link <?php echo $active_tab === 'smtp' ? 'active' : ''; ?>"><i class="fas fa-envelope"></i> E-mail</a>
     <a href="?tab=client" class="tab-link <?php echo $active_tab === 'client' ? 'active' : ''; ?>"><i class="fas fa-plug"></i> Plugin Cliente</a>
+    <a href="?tab=mercadopago" class="tab-link <?php echo $active_tab === 'mercadopago' ? 'active' : ''; ?>"><i class="fab fa-bitcoin"></i> Mercado Pago</a>
     <a href="?tab=backup" class="tab-link <?php echo $active_tab === 'backup' ? 'active' : ''; ?>"><i class="fas fa-database"></i> Backup & Restore</a>
 </div>
 
@@ -625,6 +635,63 @@ include '../includes/header.php';
             </div>
         </div>
     </div>
+    <?php endif; ?>
+
+    <?php if ($active_tab === 'mercadopago'): ?>
+    <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px; overflow: hidden;">
+        <div class="card-header bg-white py-4 px-4 border-bottom">
+            <h5 class="mb-0 font-weight-bold text-dark"><i class="fab fa-bitcoin mr-2 text-primary"></i> Configuração Mercado Pago</h5>
+        </div>
+        <div class="card-body p-4">
+            <div class="alert alert-info border mb-4">
+                <i class="fas fa-info-circle mr-2"></i> <strong>Atenção:</strong> Configure as credenciais de produção para receber pagamentos reais. A URL de Webhook deve ser configurada no painel do Mercado Pago.
+            </div>
+
+            <div class="wam-input-group mb-4">
+                <label class="font-weight-bold mb-2 d-block">Access Token (Produção)</label>
+                <input type="password" name="mp_access_token" value="<?php echo htmlspecialchars($settings_raw['mp_access_token'] ?? ''); ?>" class="form-control" placeholder="APP_USR-...">
+                <small class="text-muted">Obtenha em: Suas Integrações > Credenciais</small>
+            </div>
+
+            <div class="wam-input-group mb-4">
+                <label class="font-weight-bold mb-2 d-block">URL de Webhook (Copie e cole no painel MP)</label>
+                <div class="input-group">
+                    <?php 
+                    $webhook_url_display = defined('MP_WEBHOOK_URL') ? MP_WEBHOOK_URL : '';
+                    if (empty($webhook_url_display)) {
+                        $proto = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+                        if (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https') $proto = 'https';
+                        $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+                        $path = str_replace('/admin/settings.php', '', $_SERVER['SCRIPT_NAME'] ?? '');
+                        $webhook_url_display = $proto . '://' . $host . rtrim($path, '/') . '/api/v1/webhook_mp.php';
+                    }
+                    ?>
+                    <input type="text" readonly value="<?php echo $webhook_url_display; ?>" class="form-control bg-light" id="webhookUrl">
+                    <div class="input-group-append">
+                        <button type="button" class="btn btn-outline-secondary" onclick="copyWebhook()">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    </div>
+                </div>
+                <small class="text-muted">No Mercado Pago, configure para receber notificações de "Pagamentos".</small>
+            </div>
+
+            <div class="mt-4">
+                <button type="submit" name="save_mercadopago" class="btn btn-primary px-4">
+                    <i class="fas fa-save mr-2"></i> Salvar Configurações Mercado Pago
+                </button>
+            </div>
+        </div>
+    </div>
+    <script>
+    function copyWebhook() {
+        const copyText = document.getElementById("webhookUrl");
+        copyText.select();
+        copyText.setSelectionRange(0, 99999);
+        document.execCommand("copy");
+        wamShowNotification('success', 'URL copiada para a área de transferência!');
+    }
+    </script>
     <?php endif; ?>
 
     <?php if ($active_tab === 'backup'): ?>

@@ -48,8 +48,25 @@ class Auth {
             
             if ($user) {
                 // Check Expiration
-                if (!empty($user['access_expires_at']) && strtotime($user['access_expires_at']) < time()) {
-                    self::logout('expired'); // Pass reason
+                if ($user['role'] !== 'Administrador') {
+                    $is_expired = (!empty($user['access_expires_at']) && strtotime($user['access_expires_at']) < time());
+                    if ($is_expired) {
+                        $_SESSION['user_expired'] = true;
+                        
+                        $allowed_pages = ['invoices.php', 'pay_invoice.php'];
+                        $current_page = basename($_SERVER['PHP_SELF']);
+                        
+                        if (!in_array($current_page, $allowed_pages)) {
+                            $is_subfolder = (strpos($_SERVER['PHP_SELF'], '/admin/') !== false || strpos($_SERVER['PHP_SELF'], '/api/') !== false || strpos($_SERVER['PHP_SELF'], '/app/') !== false);
+                            $prefix = $is_subfolder ? '../' : '';
+                            header("Location: {$prefix}app/invoices.php");
+                            exit;
+                        }
+                    } else {
+                        unset($_SESSION['user_expired']);
+                    }
+                } else {
+                    unset($_SESSION['user_expired']);
                 }
 
                 $_SESSION['user_name'] = $user['name'];

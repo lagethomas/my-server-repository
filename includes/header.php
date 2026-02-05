@@ -89,6 +89,7 @@ $admin_prefix = $path_prefix . 'admin/';
             <span>Meu Repositório</span>
         </div>
         <nav class="sidebar-nav">
+            <?php if (!isset($_SESSION['user_expired'])): ?>
             <a href="<?php echo $path_prefix; ?>index.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'index.php' ? 'active' : ''; ?>">
                 <i class="fas fa-chart-line"></i> Dashboard
             </a>
@@ -104,7 +105,13 @@ $admin_prefix = $path_prefix . 'admin/';
             <a href="<?php echo $app_prefix; ?>licenses.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'licenses.php' ? 'active' : ''; ?>">
                 <i class="fas fa-certificate"></i> Tokens de Clientes
             </a>
+            <?php endif; ?>
 
+            <a href="<?php echo $app_prefix; ?>invoices.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'invoices.php' ? 'active' : ''; ?>">
+                <i class="fas fa-file-invoice"></i> Minhas Faturas
+            </a>
+
+            <?php if (!isset($_SESSION['user_expired'])): ?>
             <div class="sidebar-separator">Gestão</div>
             <a href="<?php echo $admin_prefix; ?>connected_sites.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'connected_sites.php' ? 'active' : ''; ?>">
                 <i class="fas fa-globe"></i> Sites Conectados
@@ -138,6 +145,10 @@ $admin_prefix = $path_prefix . 'admin/';
             <a href="<?php echo $admin_prefix; ?>cron_jobs.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'cron_jobs.php' ? 'active' : ''; ?>">
                 <i class="fas fa-clock"></i> Cron Jobs
             </a>
+            <a href="<?php echo $admin_prefix; ?>subscriptions.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'subscriptions.php' ? 'active' : ''; ?>">
+                <i class="fas fa-file-invoice-dollar"></i> Assinaturas
+            </a>
+            <?php endif; ?>
             <?php endif; ?>
         </nav>
 
@@ -172,7 +183,9 @@ $admin_prefix = $path_prefix . 'admin/';
                     'download_limits.php' => 'Limites de Download',
                     'users.php' => 'Gerenciamento de Usuários',
                     'settings.php' => 'Configurações Globais',
-                    'cron_jobs.php' => 'Cron Jobs'
+                    'cron_jobs.php' => 'Cron Jobs',
+                    'subscriptions.php' => 'Módulo de Assinaturas',
+                    'invoices.php' => 'Minhas Faturas'
                 ];
                 echo $titles[basename($_SERVER['PHP_SELF'])] ?? 'Sistema Repositório';
                 ?>
