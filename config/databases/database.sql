@@ -1,4 +1,4 @@
--- Database Schema for Plugin Repository Server (V3 - Full Feature Parity)
+-- Database Schema for Plugin Repository Server (V4 - Single System)
 
 -- Users Table
 CREATE TABLE IF NOT EXISTS `users` (
@@ -10,8 +10,6 @@ CREATE TABLE IF NOT EXISTS `users` (
   `role` enum('Administrador','Repository Manager') DEFAULT 'Repository Manager',
   `token_limit` int(11) DEFAULT 1,
   `site_url` varchar(255) DEFAULT NULL,
-  `access_expires_at` datetime DEFAULT NULL,
-  `client_license_id` int(11) DEFAULT NULL,
   `created_at` timestamp DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),

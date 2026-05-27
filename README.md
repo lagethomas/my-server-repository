@@ -15,24 +15,29 @@ Este é um projeto base (boilerplate) em PHP puro para novos sistemas. Ele forne
 ## 📁 Estrutura de Pastas
 
 ```
-├── admin/          # Páginas administrativas (ex: usuários)
-├── api/            # Endpoints da aplicação
-├── app/            # Páginas da aplicação logada
-├── assets/         # Arquivos estáticos (css, js, imagens)
+├── public/         # Entrada pública, APIs e wrappers de rota
+│   └── assets/      # Arquivos estáticos servidos pelo webroot
+├── src/            # Core MVC e módulos do sistema
+│   ├── Bootstrap/   # Inicialização da aplicação
+│   ├── Core/       # Núcleo (Request/Response/Router/Controller)
+│   └── Modules/
+│       ├── Auth/    # Módulo de autenticação
+│       ├── Repository/ # Módulo da API de repositório
+│       └── Panel/   # Módulo de páginas do painel (Views + Controllers)
 ├── config/         # Configurações e SQL inicial
-├── includes/       # Lógica compartilhada, classes e funções
+├── includes/       # Lógica compartilhada e repositórios globais
 ├── logs/           # Arquivos de log do sistema
-├── index.php       # Página inicial (Hub)
-├── login.php       # Página de login
-└── logout.php      # Finalização de sessão
+├── .env            # Variáveis de ambiente (raiz do projeto)
+└── uploads/        # Arquivos de plugins e artefatos
 ```
 
 ## 🚀 Como Iniciar
 
 1. Clone ou baixe estes arquivos.
-2. Configure as credenciais do banco de dados no arquivo `config/.env`.
+2. Configure as credenciais do banco de dados no arquivo `.env` na raiz.
 3. Importe o esquema inicial em `config/databases/database.sql` para o seu MySQL.
-4. Comece a criar suas páginas dentro de `app/` ou `api/`.
+4. Defina o document root para `public/` no servidor web.
+5. Comece novos módulos em `src/Modules/` seguindo o padrão MVC.
 
 ## 🛠️ Tecnologias
 

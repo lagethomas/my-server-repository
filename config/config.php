@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 /**
  * Application Configuration Loader
  * Loads environment variables from .env and defines constants
@@ -6,7 +7,7 @@
 
 // Function to load .env
 if (!function_exists('loadEnv')) {
-    function loadEnv($path) {
+    function loadEnv(string $path): bool {
         if (!file_exists($path)) return false;
         $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
         foreach ($lines as $line) {
@@ -15,6 +16,14 @@ if (!function_exists('loadEnv')) {
             if (strpos($line, '=') === false) continue;
             list($name, $value) = explode('=', $line, 2);
             $name = trim($name);
+
+            $value = trim($value);
+            // Remove inline comments from unquoted values.
+            if ($value !== '' && $value[0] !== '"' && $value[0] !== '\'' && strpos($value, '#') !== false) {
+                $parts = explode('#', $value, 2);
+                $value = rtrim($parts[0]);
+            }
+
             $value = trim(trim($value), '"\'');
             if (function_exists('putenv')) {
                 putenv("$name=$value");
@@ -26,8 +35,11 @@ if (!function_exists('loadEnv')) {
     }
 }
 
-// Load .env file
-loadEnv(__DIR__ . '/.env');
+// Root .env is authoritative; legacy config/.env is only a fallback.
+$rootEnvLoaded = loadEnv(dirname(__DIR__) . '/.env');
+if (!$rootEnvLoaded) {
+    loadEnv(__DIR__ . '/.env');
+}
 
 // Helper to get environment variable safely
 if (!function_exists('get_env_var')) {
@@ -41,14 +53,18 @@ if (!function_exists('get_env_var')) {
 
 // Define Database Constants
 if (!defined('DB_HOST')) define('DB_HOST', get_env_var('DB_HOST', 'localhost'));
+if (!defined('DB_PORT')) define('DB_PORT', get_env_var('DB_PORT', '3306'));
 if (!defined('DB_NAME')) define('DB_NAME', get_env_var('DB_NAME', 'php_core'));
 if (!defined('DB_USER')) define('DB_USER', get_env_var('DB_USER', 'root'));
 if (!defined('DB_PASS')) define('DB_PASS', get_env_var('DB_PASS', ''));
+if (!defined('DB_CHARSET')) define('DB_CHARSET', get_env_var('DB_CHARSET', 'utf8mb4'));
+
+if (!defined('SYSTEM_VERSION')) define('SYSTEM_VERSION', get_env_var('SYSTEM_VERSION', '5.32.1'));
 
 // Define Application Constants
 if (!defined('APP_AUTHOR')) define('APP_AUTHOR', get_env_var('APP_AUTHOR', 'Seu Nome'));
 if (!defined('APP_TIMEZONE')) define('APP_TIMEZONE', get_env_var('APP_TIMEZONE', 'America/Sao_Paulo'));
-if (!defined('APP_VERSION')) define('APP_VERSION', '5.32.1');
+if (!defined('APP_VERSION')) define('APP_VERSION', SYSTEM_VERSION);
 
 // --- BASE URL DETECTION ---
 $protocol = 'http';
@@ -87,7 +103,6 @@ if (!empty($doc_root) && strpos($config_dir, $doc_root) === 0) {
 $base_path = rtrim(str_replace('\\', '/', $base_path), '/');
 
 if (!defined('SITE_URL')) define('SITE_URL', $base_url . $base_path);
-if (!defined('MP_WEBHOOK_URL')) define('MP_WEBHOOK_URL', SITE_URL . '/api/v1/webhook_mp.php');
 
 // Set Timezone
 if (defined('APP_TIMEZONE')) {
