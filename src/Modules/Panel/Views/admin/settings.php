@@ -16,13 +16,61 @@ if (!is_dir($backupDir)) mkdir($backupDir, 0777, true);
 
 $cronToken = $settings_raw['backup_cron_token'] ?? '';
 $retentionLimit = (int)($settings_raw['backup_retention_limit'] ?? 0);
+$assetVersion = trim((string)($settings_raw['asset_version'] ?? ''));
+if ($assetVersion === '') {
+    $assetVersion = defined('SYSTEM_VERSION') ? (string)SYSTEM_VERSION : '1.0.0';
+}
 $active_tab = $_GET['tab'] ?? 'basic';
 $csrf_token = CSRF::generateToken();
+
+if (!function_exists('incrementSystemVersion')) {
+    function incrementSystemVersion(string $version): string
+    {
+        $version = trim($version);
+
+        if (preg_match('/^(\d+)\.(\d+)\.(\d+)$/', $version, $matches)) {
+            return $matches[1] . '.' . $matches[2] . '.' . ((int)$matches[3] + 1);
+        }
+
+        if (preg_match('/^(\d+)\.(\d+)$/', $version, $matches)) {
+            return $matches[1] . '.' . $matches[2] . '.1';
+        }
+
+        if (preg_match('/^(\d+)$/', $version, $matches)) {
+            return $matches[1] . '.0.1';
+        }
+
+        if (preg_match('/(\d+)\.(\d+)\.(\d+)/', $version, $matches)) {
+            return $matches[1] . '.' . $matches[2] . '.' . ((int)$matches[3] + 1);
+        }
+
+        return (defined('SYSTEM_VERSION') ? (string)SYSTEM_VERSION : '1.0.0') . '.1';
+    }
+}
 
 // 3. Handle POST Requests
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!CSRF::verifyToken($_POST['csrf_token'] ?? '')) {
         die("CSRF Error");
+    }
+
+    if (isset($_POST['clear_system_cache'])) {
+        $newAssetVersion = incrementSystemVersion($assetVersion);
+
+        $stmt = $pdo->prepare("INSERT INTO settings (setting_key, setting_value) VALUES ('asset_version', ?) ON DUPLICATE KEY UPDATE setting_value = ?");
+        $stmt->execute([$newAssetVersion, $newAssetVersion]);
+
+        $assetCacheDir = APP_ROOT . '/public/assets/cache';
+        if (is_dir($assetCacheDir)) {
+            foreach (glob($assetCacheDir . '/*') ?: [] as $cacheFile) {
+                if (is_file($cacheFile)) {
+                    @unlink($cacheFile);
+                }
+            }
+        }
+
+        header('Location: settings.php?msg=cache_cleared&tab=basic');
+        exit;
     }
 
     if (isset($_POST['settings']) || isset($_POST['save_smtp'])) {
@@ -293,6 +341,27 @@ include APP_ROOT . '/includes/header.php';
                 <label class="font-weight-bold mb-2 d-block">Nome do Repositório</label>
                 <input type="text" name="settings[repository_name]" value="<?php echo htmlspecialchars($settings_raw['repository_name'] ?? 'Meu Repositório'); ?>" required class="form-control" style="max-width: 500px;">
             </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-4 px-4 border-bottom">
+            <h5 class="mb-0 font-weight-bold text-dark"><i class="fas fa-bolt mr-2 text-warning"></i> Cache de Arquivos Estáticos</h5>
+        </div>
+        <div class="card-body p-4">
+            <p class="text-muted mb-3">Gere uma nova versão do sistema para forçar atualização de JS e CSS no navegador dos clientes.</p>
+            <p class="mb-4">
+                <span class="badge badge-info">Versão atual: v<?php echo htmlspecialchars($assetVersion); ?></span>
+            </p>
+            <button
+                type="submit"
+                name="clear_system_cache"
+                value="1"
+                class="btn btn-warning px-4"
+                onclick="return confirm('Isso vai limpar o cache de assets e gerar uma nova versão do sistema. Continuar?');"
+            >
+                <i class="fas fa-sync-alt mr-2"></i> Limpar Cache e Gerar Nova Versão
+            </button>
         </div>
     </div>
     
@@ -894,6 +963,7 @@ document.addEventListener('DOMContentLoaded', () => {
             'domain_deleted': 'Domínio excluído com sucesso!',
             'smtp_saved': 'Configurações SMTP salvas com sucesso!',
             'plugin_uploaded': 'Plugin cliente enviado com sucesso!',
+            'cache_cleared': 'Cache limpo! Nova versão aplicada aos arquivos JS/CSS.',
             'backup_created': 'Backup gerado com sucesso!',
             'backup_deleted': 'Arquivo de backup removido!',
             'restore_success': 'Sistema restaurado com sucesso!',

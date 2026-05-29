@@ -15,7 +15,9 @@ abstract class Controller
     public static function asset(string $path): string
     {
         $cleanPath = '/' . ltrim($path, '/');
-        $version = defined('SYSTEM_VERSION') ? (string)\SYSTEM_VERSION : '1.0.0';
+        $version = defined('ASSET_VERSION')
+            ? (string)\ASSET_VERSION
+            : (defined('SYSTEM_VERSION') ? (string)\SYSTEM_VERSION : '1.0.0');
         return (defined('SITE_URL') ? (string)\SITE_URL : '') . $cleanPath . '?v=' . urlencode($version);
     }
 
@@ -29,7 +31,10 @@ abstract class Controller
             $normalized[] = '/' . ltrim(trim($file), '/');
         }
 
-        $signature = sha1(implode('|', $normalized) . '|' . (defined('SYSTEM_VERSION') ? (string)\SYSTEM_VERSION : '1.0.0'));
+        $assetVersion = defined('ASSET_VERSION')
+            ? (string)\ASSET_VERSION
+            : (defined('SYSTEM_VERSION') ? (string)\SYSTEM_VERSION : '1.0.0');
+        $signature = sha1(implode('|', $normalized) . '|' . $assetVersion);
         $bundleDir = \APP_ROOT . '/public/assets/cache';
         $bundleFile = $bundleDir . '/bundle-' . $signature . '.css';
 

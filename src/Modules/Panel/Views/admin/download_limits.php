@@ -61,7 +61,12 @@ $csrf_token = CSRF::generateToken();
 include APP_ROOT . '/includes/header.php';
 ?>
 
-<link rel="stylesheet" href="../assets/css/limits.css?v=<?php echo time(); ?>">
+<?php
+$asset_version = defined('ASSET_VERSION')
+    ? (string)ASSET_VERSION
+    : (defined('SYSTEM_VERSION') ? (string)SYSTEM_VERSION : '1.0.0');
+?>
+<link rel="stylesheet" href="../assets/css/limits.css?v=<?php echo urlencode($asset_version); ?>">
 
 <div class="mrs-stats-cards">
     <div class="card-premium blue flex-row-layout">

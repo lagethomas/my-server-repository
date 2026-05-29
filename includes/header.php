@@ -16,6 +16,9 @@ $is_subfolder = (strpos($_SERVER['PHP_SELF'], '/admin/') !== false || strpos($_S
 $path_prefix = $is_subfolder ? '../' : '';
 $app_prefix = $path_prefix . 'app/';
 $admin_prefix = $path_prefix . 'admin/';
+$asset_version = defined('ASSET_VERSION')
+    ? (string)ASSET_VERSION
+    : (defined('SYSTEM_VERSION') ? (string)SYSTEM_VERSION : '1.0.0');
 ?>
 <!DOCTYPE html>
 <html lang="pt-br">
@@ -76,10 +79,10 @@ $admin_prefix = $path_prefix . 'admin/';
             }, 5000);
         }
     </script>
-    <link rel="stylesheet" href="<?php echo $path_prefix; ?>assets/css/style.css?v=<?php echo time(); ?>">
+    <link rel="stylesheet" href="<?php echo $path_prefix; ?>assets/css/style.css?v=<?php echo urlencode($asset_version); ?>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="<?php echo $path_prefix; ?>assets/js/script.js?v=<?php echo time(); ?>" defer></script>
+    <script src="<?php echo $path_prefix; ?>assets/js/script.js?v=<?php echo urlencode($asset_version); ?>" defer></script>
 </head>
 <body class="app-layout">
     <div class="sidebar-overlay" id="sidebar-overlay"></div>
@@ -90,33 +93,33 @@ $admin_prefix = $path_prefix . 'admin/';
         </div>
         <nav class="sidebar-nav">
             <a href="<?php echo $path_prefix; ?>index.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'index.php' ? 'active' : ''; ?>">
-                <i class="fas fa-chart-line"></i> Dashboard
+                <i class="fas fa-chart-line"></i><span class="nav-label">Dashboard</span>
             </a>
             
-            <div class="sidebar-separator">Repositório</div>
+            <div class="sidebar-separator"><span>Repositório</span></div>
             
             <a href="<?php echo $app_prefix; ?>plugins.php" class="nav-item <?php echo (basename($_SERVER['PHP_SELF']) == 'plugins.php' || basename($_SERVER['PHP_SELF']) == 'plugin_edit.php') ? 'active' : ''; ?>">
-                <i class="fas fa-box"></i> Plugins
+                <i class="fas fa-box"></i><span class="nav-label">Plugins</span>
             </a>
             <a href="<?php echo $app_prefix; ?>tokens.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'tokens.php' ? 'active' : ''; ?>">
-                <i class="fas fa-key"></i> Endpoints API
+                <i class="fas fa-key"></i><span class="nav-label">Endpoints API</span>
             </a>
             <?php if (Auth::isAdmin()): ?>
             <a href="<?php echo $app_prefix; ?>licenses.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'licenses.php' ? 'active' : ''; ?>">
-                <i class="fas fa-certificate"></i> Tokens de Clientes
+                <i class="fas fa-certificate"></i><span class="nav-label">Tokens de Clientes</span>
             </a>
             <?php endif; ?>
 
-            <div class="sidebar-separator">Gestão</div>
+            <div class="sidebar-separator"><span>Gestão</span></div>
             <a href="<?php echo $admin_prefix; ?>connected_sites.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'connected_sites.php' ? 'active' : ''; ?>">
-                <i class="fas fa-globe"></i> Sites Conectados
+                <i class="fas fa-globe"></i><span class="nav-label">Sites Conectados</span>
             </a>
             <a href="<?php echo $admin_prefix; ?>plugin_trash.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'plugin_trash.php' ? 'active' : ''; ?>">
-                <i class="fas fa-trash-alt"></i> Lixeira de Plugins
+                <i class="fas fa-trash-alt"></i><span class="nav-label">Lixeira de Plugins</span>
             </a>
             <?php if (Auth::isAdmin()): ?>
             <a href="<?php echo $admin_prefix; ?>download_limits.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'download_limits.php' ? 'active' : ''; ?>">
-                <i class="fas fa-tachometer-alt"></i> Limites de Download
+                <i class="fas fa-tachometer-alt"></i><span class="nav-label">Limites de Download</span>
             </a>
             <?php 
                 $stmt_sidebar = $pdo->query("SELECT setting_value FROM settings WHERE setting_key = 'client_plugin_path'");
@@ -124,21 +127,21 @@ $admin_prefix = $path_prefix . 'admin/';
                 if ($client_path_sidebar && Auth::isAdmin()): 
             ?>
             <a href="<?php echo $path_prefix . $client_path_sidebar; ?>" class="nav-item" download>
-                <i class="fas fa-download"></i> Download Client
+                <i class="fas fa-download"></i><span class="nav-label">Download Client</span>
             </a>
             <?php endif; ?>
             <?php endif; ?>
             
             <?php if (Auth::isAdmin()): ?>
-            <div class="sidebar-separator">Sistema</div>
+            <div class="sidebar-separator"><span>Sistema</span></div>
             <a href="<?php echo $admin_prefix; ?>users.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'users.php' ? 'active' : ''; ?>">
-                <i class="fas fa-users"></i> Usuários
+                <i class="fas fa-users"></i><span class="nav-label">Usuários</span>
             </a>
             <a href="<?php echo $admin_prefix; ?>settings.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'settings.php' ? 'active' : ''; ?>">
-                <i class="fas fa-cog"></i> Configurações
+                <i class="fas fa-cog"></i><span class="nav-label">Configurações</span>
             </a>
             <a href="<?php echo $admin_prefix; ?>cron_jobs.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'cron_jobs.php' ? 'active' : ''; ?>">
-                <i class="fas fa-clock"></i> Cron Jobs
+                <i class="fas fa-clock"></i><span class="nav-label">Cron Jobs</span>
             </a>
             <?php endif; ?>
         </nav>
@@ -152,7 +155,7 @@ $admin_prefix = $path_prefix . 'admin/';
                 </div>
             </div>
             <a href="<?php echo $path_prefix; ?>logout.php" class="logout-btn">
-                <i class="fas fa-sign-out-alt"></i> Sair do Sistema
+                <i class="fas fa-sign-out-alt"></i><span class="logout-label">Sair do Sistema</span>
             </a>
         </div>
     </aside>
@@ -161,6 +164,10 @@ $admin_prefix = $path_prefix . 'admin/';
         <header class="top-bar">
             <button class="mobile-menu-toggle" id="mobile-menu-toggle">
                 <i class="fas fa-bars"></i>
+            </button>
+            <button class="sidebar-collapse-toggle" id="sidebar-collapse-toggle" aria-label="Recolher menu lateral" title="Recolher menu lateral">
+                <i class="fas fa-angle-left"></i>
+                <span class="toggle-text">Menu</span>
             </button>
             <div class="page-title">
                 <?php 
@@ -216,6 +223,54 @@ $admin_prefix = $path_prefix . 'admin/';
                             sessionContainer.style.background = '#fef2f2';
                         }
                     }, 1000);
+                })();
+
+                // Sidebar collapse toggle with localStorage persistence.
+                // Kept inline to work even when external JS is cached.
+                (function () {
+                    const collapseBtn = document.getElementById('sidebar-collapse-toggle');
+                    if (!collapseBtn) return;
+
+                    const desktopMedia = window.matchMedia('(max-width: 1024px)');
+                    const icon = collapseBtn.querySelector('i');
+                    const text = collapseBtn.querySelector('.toggle-text');
+
+                    function syncButton() {
+                        const collapsed = document.body.classList.contains('sidebar-collapsed');
+                        if (icon) {
+                            icon.className = collapsed ? 'fas fa-angle-right' : 'fas fa-angle-left';
+                        }
+                        if (text) {
+                            text.textContent = collapsed ? 'Expandir' : 'Menu';
+                        }
+                        collapseBtn.setAttribute('aria-label', collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral');
+                        collapseBtn.setAttribute('title', collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral');
+                    }
+
+                    function applyStoredState() {
+                        if (desktopMedia.matches) {
+                            document.body.classList.remove('sidebar-collapsed');
+                            syncButton();
+                            return;
+                        }
+
+                        const collapsed = localStorage.getItem('wamSidebarCollapsed') === '1';
+                        document.body.classList.toggle('sidebar-collapsed', collapsed);
+                        syncButton();
+                    }
+
+                    applyStoredState();
+
+                    collapseBtn.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        if (desktopMedia.matches) return;
+
+                        const collapsed = document.body.classList.toggle('sidebar-collapsed');
+                        localStorage.setItem('wamSidebarCollapsed', collapsed ? '1' : '0');
+                        syncButton();
+                    });
+
+                    window.addEventListener('resize', applyStoredState);
                 })();
             </script>
         </header>

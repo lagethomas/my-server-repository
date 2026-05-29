@@ -32,3 +32,7 @@ require_once APP_ROOT . '/includes/repositories/PluginRepository.php';
 require_once APP_ROOT . '/includes/repositories/SettingsRepository.php';
 require_once APP_ROOT . '/includes/repositories/DownloadLogRepository.php';
 require_once APP_ROOT . '/includes/repositories/UserRepository.php';
+
+if (!defined('ASSET_VERSION')) {
+    define('ASSET_VERSION', \SettingsRepository::getAssetVersion());
+}

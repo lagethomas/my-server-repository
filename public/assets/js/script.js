@@ -11,7 +11,6 @@ document.addEventListener('DOMContentLoaded', function () {
     if (toggleBtn) {
         toggleBtn.addEventListener('click', function (e) {
             e.preventDefault();
-            console.log('Toggle clicked');
             sidebar.classList.add('open');
             overlay.classList.add('show');
         });
