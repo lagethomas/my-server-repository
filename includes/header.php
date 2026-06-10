@@ -12,8 +12,10 @@ if (!defined('SESSION_TIMEOUT_SECONDS')) {
 }
 
 // Detect base path for assets and links
-$is_subfolder = (strpos($_SERVER['PHP_SELF'], '/admin/') !== false || strpos($_SERVER['PHP_SELF'], '/app/') !== false || strpos($_SERVER['PHP_SELF'], '/api/') !== false);
+$request_uri = $_SERVER['REQUEST_URI'] ?? $_SERVER['PHP_SELF'] ?? '/';
+$is_subfolder = (strpos($request_uri, '/admin/') !== false || strpos($request_uri, '/app/') !== false || strpos($request_uri, '/api/') !== false);
 $path_prefix = $is_subfolder ? '../' : '';
+$current_page = basename(parse_url($request_uri, PHP_URL_PATH) ?: $_SERVER['PHP_SELF'] ?? 'index.php');
 $app_prefix = $path_prefix . 'app/';
 $admin_prefix = $path_prefix . 'admin/';
 $asset_version = defined('ASSET_VERSION')
@@ -92,33 +94,33 @@ $asset_version = defined('ASSET_VERSION')
             <span>Meu Repositório</span>
         </div>
         <nav class="sidebar-nav">
-            <a href="<?php echo $path_prefix; ?>index.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'index.php' ? 'active' : ''; ?>">
+            <a href="<?php echo $path_prefix; ?>index.php" class="nav-item <?php echo $current_page == 'index.php' ? 'active' : ''; ?>">
                 <i class="fas fa-chart-line"></i><span class="nav-label">Dashboard</span>
             </a>
             
             <div class="sidebar-separator"><span>Repositório</span></div>
             
-            <a href="<?php echo $app_prefix; ?>plugins.php" class="nav-item <?php echo (basename($_SERVER['PHP_SELF']) == 'plugins.php' || basename($_SERVER['PHP_SELF']) == 'plugin_edit.php') ? 'active' : ''; ?>">
+            <a href="<?php echo $app_prefix; ?>plugins.php" class="nav-item <?php echo ($current_page == 'plugins.php' || $current_page == 'plugin_edit.php') ? 'active' : ''; ?>">
                 <i class="fas fa-box"></i><span class="nav-label">Plugins</span>
             </a>
-            <a href="<?php echo $app_prefix; ?>tokens.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'tokens.php' ? 'active' : ''; ?>">
+            <a href="<?php echo $app_prefix; ?>tokens.php" class="nav-item <?php echo $current_page == 'tokens.php' ? 'active' : ''; ?>">
                 <i class="fas fa-key"></i><span class="nav-label">Endpoints API</span>
             </a>
             <?php if (Auth::isAdmin()): ?>
-            <a href="<?php echo $app_prefix; ?>licenses.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'licenses.php' ? 'active' : ''; ?>">
+            <a href="<?php echo $app_prefix; ?>licenses.php" class="nav-item <?php echo $current_page == 'licenses.php' ? 'active' : ''; ?>">
                 <i class="fas fa-certificate"></i><span class="nav-label">Tokens de Clientes</span>
             </a>
             <?php endif; ?>
 
             <div class="sidebar-separator"><span>Gestão</span></div>
-            <a href="<?php echo $admin_prefix; ?>connected_sites.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'connected_sites.php' ? 'active' : ''; ?>">
+            <a href="<?php echo $admin_prefix; ?>connected_sites.php" class="nav-item <?php echo $current_page == 'connected_sites.php' ? 'active' : ''; ?>">
                 <i class="fas fa-globe"></i><span class="nav-label">Sites Conectados</span>
             </a>
-            <a href="<?php echo $admin_prefix; ?>plugin_trash.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'plugin_trash.php' ? 'active' : ''; ?>">
+            <a href="<?php echo $admin_prefix; ?>plugin_trash.php" class="nav-item <?php echo $current_page == 'plugin_trash.php' ? 'active' : ''; ?>">
                 <i class="fas fa-trash-alt"></i><span class="nav-label">Lixeira de Plugins</span>
             </a>
             <?php if (Auth::isAdmin()): ?>
-            <a href="<?php echo $admin_prefix; ?>download_limits.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'download_limits.php' ? 'active' : ''; ?>">
+            <a href="<?php echo $admin_prefix; ?>download_limits.php" class="nav-item <?php echo $current_page == 'download_limits.php' ? 'active' : ''; ?>">
                 <i class="fas fa-tachometer-alt"></i><span class="nav-label">Limites de Download</span>
             </a>
             <?php 
@@ -134,13 +136,13 @@ $asset_version = defined('ASSET_VERSION')
             
             <?php if (Auth::isAdmin()): ?>
             <div class="sidebar-separator"><span>Sistema</span></div>
-            <a href="<?php echo $admin_prefix; ?>users.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'users.php' ? 'active' : ''; ?>">
+            <a href="<?php echo $admin_prefix; ?>users.php" class="nav-item <?php echo $current_page == 'users.php' ? 'active' : ''; ?>">
                 <i class="fas fa-users"></i><span class="nav-label">Usuários</span>
             </a>
-            <a href="<?php echo $admin_prefix; ?>settings.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'settings.php' ? 'active' : ''; ?>">
+            <a href="<?php echo $admin_prefix; ?>settings.php" class="nav-item <?php echo $current_page == 'settings.php' ? 'active' : ''; ?>">
                 <i class="fas fa-cog"></i><span class="nav-label">Configurações</span>
             </a>
-            <a href="<?php echo $admin_prefix; ?>cron_jobs.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'cron_jobs.php' ? 'active' : ''; ?>">
+            <a href="<?php echo $admin_prefix; ?>cron_jobs.php" class="nav-item <?php echo $current_page == 'cron_jobs.php' ? 'active' : ''; ?>">
                 <i class="fas fa-clock"></i><span class="nav-label">Cron Jobs</span>
             </a>
             <?php endif; ?>
@@ -183,7 +185,7 @@ $asset_version = defined('ASSET_VERSION')
                     'settings.php' => 'Configurações Globais',
                     'cron_jobs.php' => 'Cron Jobs'
                 ];
-                echo $titles[basename($_SERVER['PHP_SELF'])] ?? 'Sistema Repositório';
+                echo $titles[$current_page] ?? 'Sistema Repositório';
                 ?>
             </div>
             <div class="top-bar-actions" style="display: flex; align-items: center; gap: 12px;">
